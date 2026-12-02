@@ -9,6 +9,7 @@ import { togetherOn, call } from '../lib/book'
 import { tgSaveOpt } from '../lib/together'
 import { pushSupported, pushPrefs, setPushPrefs, pushSub, pushSave, pushOn, pushOff } from '../lib/push'
 import { THEMES, ACCENTS, MODES, curTheme, curAccent, curMode, accentVars, saveDesign } from '../lib/theme'
+import { LAYOUTS, curLayout, setLayout } from '../lib/wide'
 import { APP_VERSION, PATCH_NOTES } from '../lib/patchNotes'
 import { go, goBack } from '../lib/nav'
 import { modal, closeModal, toast, errMsg } from '../lib/ui'
@@ -56,7 +57,10 @@ function DesignPanel() {
   useEffect(() => { window.addEventListener('resize', scale); return () => window.removeEventListener('resize', scale) })
   const set = (k: 'theme' | 'accent' | 'mode', v: string) => setD({ ...d, [k]: v })
   return <div id="set-design" ref={box}>
-    <div className="panel2" style={{ marginTop: 0 }}><h4>화면 밝기</h4><div className="seg mode-seg" style={{ marginTop: 10 }}>{MODES.map(([k, t]) => <button key={k} className={d.mode === k ? 'on' : ''} onClick={() => set('mode', k)}>{t}</button>)}</div></div>
+    <div className="panel2" style={{ marginTop: 0 }}><h4>화면 모양 <span className="small" style={{ fontWeight: 400 }}>이 기기에만 · 누르면 바로 바뀌어요</span></h4>
+      <div className="seg mode-seg" style={{ marginTop: 10 }}>{LAYOUTS.map(([k, t]) => <button key={k} className={curLayout() === k ? 'on' : ''} onClick={() => { setLayout(k); emit(); toast(k === 'auto' ? '화면 폭에 맞춰 PC · 모바일로 바뀌어요' : t + '로 볼게요') }}>{t}</button>)}</div>
+      <div className="small" style={{ marginTop: 8, lineHeight: 1.55 }}>자동: 넓은 화면(컴퓨터)은 PC 모드, 폰은 모바일 모드 · PC 모드: 위쪽 메뉴 · 표지 책장 · 오른쪽 쓰기 칸 · 모바일 모드: 아래 탭 · 한 줄 목록</div></div>
+    <div className="panel2" style={{ marginTop: 12 }}><h4>화면 밝기</h4><div className="seg mode-seg" style={{ marginTop: 10 }}>{MODES.map(([k, t]) => <button key={k} className={d.mode === k ? 'on' : ''} onClick={() => set('mode', k)}>{t}</button>)}</div></div>
     <div className="panel2" style={{ marginTop: 12 }}><h4>디자인 <span className="small" style={{ fontWeight: 400 }}>예시 화면에 바로 보여요</span></h4><div className="themes">{THEMES.map(t =>
       <button key={t.id} className={'theme-opt ' + (d.theme === t.id ? 'on' : '')} onClick={() => set('theme', t.id)}>
         <span className="tprev"><iframe tabIndex={-1} aria-hidden="true" loading="lazy" srcDoc={previewDoc(t.id, d.accent, d.mode)} /></span>
