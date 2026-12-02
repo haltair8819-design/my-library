@@ -11,7 +11,7 @@ import { toast } from '../lib/ui'
 import { $ } from '../lib/voice'
 import { Spine, Highlight, longPress } from '../components/common'
 import { TgAlso, BookComments, MyReactLine } from '../components/TogetherParts'
-import { openSnipForm, InlineSnipEditor } from './SnipForm'
+import { openSnipForm } from './SnipForm'
 import { openBookForm, openRating, openLogEdit, openLogAdd, wdOf } from './BookForms'
 import { notesLinkingHere, openNote, plainText } from '../lib/notes'
 
@@ -200,7 +200,7 @@ function useDrag(list: React.RefObject<HTMLDivElement | null>) {
   }
 }
 
-export function BookView({ embedded }: { embedded?: boolean } = {}) {
+export function BookView({ extra }: { extra?: React.ReactNode } = {}) {
   const b = book(S.bookId)
   const listRef = useRef<HTMLDivElement>(null)
   const onDrag = useDrag(listRef)
@@ -239,7 +239,7 @@ export function BookView({ embedded }: { embedded?: boolean } = {}) {
   }
   return <section id="v-book" style={{ ['--bc' as string]: spineColor(b) } as React.CSSProperties}>
     <div className="topbar">
-      {embedded ? <span /> : <button className="iconbtn" onClick={bookBack}>← 서재</button>}
+      <button className="iconbtn" onClick={bookBack}>← 서재</button>
       <button className="iconbtn" onClick={() => openBookForm(b.ID)}>정보 수정</button>
     </div>
     <div className="detail-head">
@@ -266,10 +266,9 @@ export function BookView({ embedded }: { embedded?: boolean } = {}) {
     <div className="seg book-tabs" id="book-tabs">
       <button className={tab === '필사' ? 'on' : ''} onClick={() => { S.bookTab = '필사'; if (S.snipSel) S.snipSel = new Set(); emit() }}>필사<span>{quotes.length}</span></button>
       <button className={tab === '생각' ? 'on' : ''} onClick={() => { S.bookTab = '생각'; if (S.snipSel) S.snipSel = new Set(); emit() }}>내 생각 · 메모<span>{thoughts.length}</span></button></div>
-    {embedded && !reo && <InlineSnipEditor bid={b.ID} />}
     {tab === '필사' ? <>
       <div className="sec-head tight"><h2>필사</h2>
-        <div style={{ display: 'flex', gap: 6 }}>{doneBtn}{!reo && <button className="btn" onClick={() => openSnipForm(null, '인용')}>+ 문장</button>}</div></div>
+        <div style={{ display: 'flex', gap: 6 }}>{!reo && extra}{doneBtn}{!reo && <button className="btn" onClick={() => openSnipForm(null, '인용')}>+ 문장</button>}</div></div>
       {reoNote}
       {lifeN > 0 && !reo && <div className="chips snip-view" id="snip-view">
         <button className={'chip ' + (!sv ? 'on' : '')} onClick={() => { LS.set('snip_view', ''); setHint(x => x + 1) }}>기본 순서</button>
@@ -281,7 +280,7 @@ export function BookView({ embedded }: { embedded?: boolean } = {}) {
         : <div className="empty">아직 필사한 문장이 없어요.<br />‘+ 문장 추가’로 시작해 보세요.</div>}
     </> : <>
       <div className="sec-head tight"><h2>내 생각 · 메모</h2>
-        <div style={{ display: 'flex', gap: 6 }}>{doneBtn}{!reo && <><button className="btn" onClick={() => openSnipForm(null, '생각')}>+ 내 생각</button><button className="btn" onClick={() => openSnipForm(null, '메모')}>+ 메모</button></>}</div></div>
+        <div style={{ display: 'flex', gap: 6 }}>{!reo && extra}{doneBtn}{!reo && <><button className="btn" onClick={() => openSnipForm(null, '생각')}>+ 내 생각</button><button className="btn" onClick={() => openSnipForm(null, '메모')}>+ 메모</button></>}</div></div>
       {reoNote}
       <div className="sec-sub">읽으며 든 생각, 감상문 · 독후감, 따로 적어 둔 메모를 모아 둬요.</div>
       {(b['별점'] || b['한줄평']) && <div className="snip thought" onClick={() => openRating(b.ID)}><div className="stitle">한줄평 {b['별점'] ? <span className="stars">{starText(b['별점'])}</span> : null}</div><div className="txt">{b['한줄평'] || ''}</div></div>}

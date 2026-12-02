@@ -939,42 +939,81 @@ a.ed-pill{text-decoration:none}
 .ed-read-title{margin:0}
 .ed-note .ne-read{font-size:var(--ed-fs)}
 
-/* ================= PC 모드 (화면 폭 1100px 이상, v3.2) =================
-   왼쪽 메뉴 | 서재 · 책: 책 목록 | 책 화면. 폰 화면은 위 규칙 그대로 */
+/* ================= PC 모드 (화면 폭 1100px 이상, v3.3) =================
+   위쪽 메뉴 · 서재 = 카드 + 표지 책장 · 책 = 필사 카드(또는 읽기 모드) + 오른쪽 쓰기 칸. 폰 화면은 위 규칙 그대로 */
 body.pc-mode{padding-bottom:0}
-.pc{display:flex;align-items:flex-start;min-height:100vh}
-.pc-side{position:sticky;top:0;height:100vh;flex:0 0 220px;display:flex;flex-direction:column;gap:4px;
-  padding:22px 14px;border-right:1px solid var(--line);background:var(--paper);overflow:auto}
-.pc-brand{padding:0 10px 16px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.pc-brand h1{font-size:23px}
-.pc-nav{display:flex;flex-direction:column;gap:2px}
-.pc-nav button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:10px 12px;border-radius:8px;
-  font-size:15px;color:var(--sub);cursor:pointer;text-align:left;position:relative}
+.pc{min-height:100vh}
+.pc-top{padding:0;position:sticky;top:0;z-index:12;background:var(--paper);border-bottom:1px solid var(--line)}
+.pc-top-in{max-width:1360px;height:64px;margin:0 auto;padding:0 32px;display:flex;align-items:center;gap:14px;overflow:hidden}
+.pc-top .btn{white-space:nowrap}
+.pc-top .grow{flex:1}
+.pc-brand{border:0;background:none;padding:0;cursor:pointer;font-family:var(--serif,'Noto Serif KR'),serif;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.pc-nav{display:flex;gap:2px}
+.pc-nav button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:8px 12px;white-space:nowrap;border-radius:8px;font-size:15px;color:var(--sub);cursor:pointer;position:relative}
 .pc-nav button:hover{background:var(--accent-soft)}
 .pc-nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:650}
-.pc-nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.pc-nav .tg-dot{position:static;margin-left:auto}
-.pc-add{margin-top:18px;width:100%}
-.pc-main{flex:1;min-width:0}
+.pc-nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pc-nav .tg-dot{position:static}
+.pc-set{margin:0}
 .pc-main>.wrap{max-width:860px;padding:0 32px}
-.pc-split{display:flex;align-items:flex-start}
-.pc-list{position:sticky;top:0;height:100vh;overflow:auto;flex:0 0 420px;padding:0 18px 40px;border-right:1px solid var(--line)}
-.pc-list .brand h1,.pc-list .brand .sync{display:none}
-.pc-list .brand{justify-content:flex-end}
-.pc-list .stats{flex-wrap:wrap;gap:10px 18px}
-.pc-detail{flex:1;min-width:0;padding:0 40px 80px;max-width:900px;margin:0 auto}
-.pc .book.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.pc-pick{min-height:80vh;display:flex;align-items:center;justify-content:center;text-align:center}
-.pc-pick-in{display:flex;flex-direction:column;gap:8px;color:var(--sub);font-size:14px;line-height:1.7}
-.pc-pick-in b{font-size:17px;color:var(--ink)}
 .pc .totop{bottom:24px}
-/* 책 화면 안 글쓰기 칸 — 폰의 전체 화면 글쓰기(.ed)와 같은 모양을 책 화면 안에 (v3.2.1) */
+/* 서재 */
+.pc-home{max-width:1360px;margin:0 auto;padding:24px 32px 80px}
+.pc-dash{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,2fr);gap:16px;margin-bottom:30px;align-items:start}
+.pc-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+.pc-card h3{margin:0 0 6px;font-size:13px;color:var(--sub);font-weight:600}
+.pc-card .stats{flex-wrap:wrap;gap:10px 18px;margin-top:4px}
+.pc-dash-wide{min-width:0;display:flex;flex-direction:column;gap:8px}
+.pc-dash-wide .today{margin:0}
+.pc-now{display:flex;flex-direction:column;gap:6px;width:100%;border:0;background:none;padding:8px 0;text-align:left;cursor:pointer;border-bottom:1px solid var(--line)}
+.pc-now:last-child{border-bottom:0}
+.pc-now-t{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.pc-now-t b{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-now-t span{color:var(--sub);flex:none}
+.pc-shelf-bar{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;margin-bottom:20px}
+.pc-shelf-bar h2{margin:0;font-size:18px}
+.pc-shelf-bar .chips{margin:0;flex:1;flex-wrap:wrap}
+.pc-shelf-bar .search{width:320px}
+.pc-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 22px}
+.pc-cover{display:flex;flex-direction:column;gap:8px;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:inherit;min-width:0}
+.pc-cv{aspect-ratio:2/3;width:100%;border-radius:2px 6px 6px 2px;overflow:hidden;box-shadow:inset 6px 0 0 rgba(0,0,0,.14),0 2px 8px rgba(30,30,40,.12);
+  display:flex;flex-direction:column;justify-content:space-between;padding:16px 12px 12px 18px;color:#fff;transition:transform .15s}
+.pc-cover:hover .pc-cv{transform:translateY(-4px)}
+.pc-cv b{font-family:var(--serif,'Noto Serif KR'),serif;font-size:16.5px;line-height:1.35;font-weight:700;word-break:keep-all;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
+.pc-cv span{font-size:12px;opacity:.92}
+.pc-cv img{width:calc(100% + 30px);height:calc(100% + 28px);margin:-16px -12px -12px -18px;object-fit:cover}
+.pc-cv-t{font-size:14px;font-weight:650;line-height:1.35}
+.pc-cv-m{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:var(--faint)}
+.pc-results{max-width:760px}
+/* 책 */
+.pc-bookwrap{display:flex;align-items:flex-start;max-width:1500px;margin:0 auto}
+.pc-bookmain{flex:1;min-width:0;padding:0 32px 80px}
+.pc-bookwrap.mode-card .pc-bookmain #v-book{max-width:none}
+.pc-bookwrap.mode-read .pc-bookmain{max-width:860px}
+.pc-mode-seg{width:auto;padding:2px}
+.pc-mode-seg button{flex:none;padding:6px 12px;font-size:13px}
+.pc-bookwrap.mode-card #snip-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+.pc-bookwrap.mode-card #snip-list .snip{margin:0}
+.pc-bookwrap.mode-card #snip-list .snip-divider{grid-column:1/-1}
+.pc-bookwrap.mode-card .detail-head,.pc-bookwrap.mode-card .grid{max-width:760px}
+.pc-toc{position:sticky;top:64px;flex:0 0 260px;max-height:calc(100vh - 64px);overflow:auto;padding:22px 10px 30px 24px}
+.pc-toc-h{font-size:12px;font-weight:700;color:var(--sub);margin:0 10px 8px}
+.pc-toc-h span{color:var(--faint);font-weight:400}
+.pc-toc button{display:flex;gap:10px;align-items:baseline;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font-size:13.5px;color:var(--sub);cursor:pointer;line-height:1.4}
+.pc-toc button:hover{background:var(--accent-soft);color:var(--accent)}
+.pc-toc i{font-style:normal;font-size:11.5px;color:var(--faint);flex:none;width:46px;text-align:right}
+.pc-pane{position:sticky;top:64px;flex:0 0 520px;height:calc(100vh - 64px);overflow:auto;border-left:1px solid var(--line);background:var(--paper)}
+.pc-pane-h{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px 10px 22px;background:var(--card);border-bottom:1px solid var(--line)}
+.pc-pane-h b{font-size:14px}
+.pc-pane-h .btn{padding:6px 12px}
+@media (max-width:1400px){.pc-bookwrap.pane-open.mode-card #snip-list{grid-template-columns:1fr}.pc-pane{flex-basis:460px}}
+/* 쓰기 칸 안 글쓰기 — 폰의 전체 화면 글쓰기(.ed)와 같은 모양 */
 .ed.inline>.ed-top,.ed.inline>.ed-kb,.ed.inline>.ed-page{align-self:stretch;width:auto;max-width:none;margin-left:0;margin-right:0}
-.ed.inline{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin:14px 0 20px}
-.ed.inline .ed-top{position:static;height:50px;padding:0 8px 0 20px;background:none}
-.ed.inline .ed-menu{position:absolute;top:52px;right:8px}
-.ed.inline .ed-page{max-width:none;padding:18px 28px 14px}
-.ed.inline .ed-body{min-height:200px}
-.ed.inline .ed-kb{position:static;border-radius:0 0 14px 14px;padding:0 10px;background:var(--card)}
+.ed.inline{position:relative;background:var(--paper);min-height:calc(100% - 50px)}
+.ed.inline .ed-top{position:static;height:48px;padding:0 8px 0 22px;background:none}
+.ed.inline .ed-menu{position:absolute;top:50px;right:8px}
+.ed.inline .ed-page{max-width:none;padding:18px 26px 14px;flex:1}
+.ed.inline .ed-body{min-height:240px}
+.ed.inline .ed-kb{position:sticky;bottom:0;padding:0 8px;background:var(--card)}
 .ed-hint{font-size:12px;color:var(--faint);margin-right:8px;white-space:nowrap}
 .ed-hint kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--card)}

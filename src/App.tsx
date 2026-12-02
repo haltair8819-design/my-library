@@ -1,5 +1,5 @@
 /* 앱 뼈대: 화면 하나 + 아래 탭 5개 + ＋ 버튼 + 창 · 알림 · 녹음 창 · 잠금
- * PC 모드(화면 폭 1100px 이상): 왼쪽 메뉴 + (서재 · 책) 책 목록 | 책 화면 나란히 */
+ * PC 모드(화면 폭 1100px 이상): 위쪽 메뉴 + 서재(카드 · 표지 책장) · 책(필사 카드 + 오른쪽 쓰기 칸) */
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { S, LS, subscribe, getVersion, book, type View } from './lib/core'
 import { togetherOn } from './lib/book'
@@ -15,12 +15,13 @@ import { StatsView, BookListView } from './views/Stats'
 import { AIView } from './views/AI'
 import { LifeView } from './views/Life'
 import { TogetherView, PartnerLibView, PartnerBookView, ShareListView } from './views/Together'
-import { MoreView, SettingsView, LockScreen } from './views/Settings'
+import { MoreView, SettingsView, LockScreen, openSettings } from './views/Settings'
 import { ReqView } from './views/Req'
-import { openSnipForm } from './views/SnipForm'
+import { openSnipForm, PC_ED } from './views/SnipForm'
 import { openBookForm } from './views/BookForms'
 import { SyncBadge } from './components/SyncBadge'
 import { useWide } from './lib/wide'
+import { PcHome, PcBook } from './views/PcViews'
 
 const ICONS: Record<string, React.ReactNode> = {
   library: <svg viewBox="0 0 24 24"><path d="M4 19V5a1 1 0 0 1 1-1h3v16H5a1 1 0 0 1-1-1zM8 4h4v16H8M12 6.5l3.6-1 3.4 13.6-3.6 1z" /></svg>,
@@ -61,25 +62,19 @@ function RecOverlay() {
     <div className="actions" style={{ margin: 0 }}><button className="btn" onClick={cancelRecording}>취소</button>
       <button className="btn primary grow" onClick={finishRecording}>녹음 끝 · 정리하기</button></div></div></div>
 }
-// PC 모드 왼쪽 메뉴: 아래 탭과 같은 5개 + 지금 화면에 맞는 추가 버튼
-function SideNav() {
+// PC 모드 위쪽 메뉴: 아래 탭과 같은 5개 + 저장 상태 + 지금 화면에 맞는 추가 버튼
+function TopNav() {
   const tab = TAB_OF[S.view as View] || S.view
   const add = FAB_VIEWS.includes(S.view) ? (FAB_LABEL[S.view] || '빠르게 남기기') : '빠르게 남기기'
-  return <aside className="pc-side">
-    <div className="pc-brand"><h1>나의 서재</h1><SyncBadge /></div>
+  return <header className="pc-top"><div className="pc-top-in">
+    <button type="button" className="pc-brand" onClick={() => go('library')}>나의 서재</button>
     <nav className="pc-nav" aria-label="메뉴">{TABS.filter(([v]) => v !== 'together' || togetherOn()).map(([v, label]) =>
       <button key={v} className={tab === v ? 'on' : ''} onClick={() => go(v)}>{ICONS[v]}<span>{label}</span>{v === 'together' && <i className={'tg-dot ' + ((S.tg.incoming || []).length ? '' : 'hidden')} />}</button>)}</nav>
-    {S.loaded && <button className="btn primary pc-add" onClick={fabClick}>＋ {add}</button>}
-  </aside>
-}
-// PC 모드 서재 · 책: 왼쪽 책 목록, 오른쪽 책 화면
-function SplitLibrary() {
-  const showBook = S.view === 'book' && book(S.bookId)
-  return <div className="pc-split">
-    <div className="pc-list"><LibraryView /></div>
-    <div className="pc-detail">{showBook ? <BookView embedded /> : <div className="pc-pick">
-      <div className="pc-pick-in"><b>책을 골라 주세요</b><span>왼쪽 목록에서 책을 누르면 여기에 필사와 내 생각이 펼쳐져요.<br />책 화면에서는 문장을 바로 옮겨 적을 수 있어요.</span></div></div>}</div>
-  </div>
+    <span className="grow" />
+    <SyncBadge />
+    <button type="button" className="iconbtn pc-set" onClick={openSettings}>⚙ 설정</button>
+    {S.loaded && !(S.view === 'book' && PC_ED.open === S.bookId) && <button className="btn primary" onClick={fabClick}>＋ {add}</button>}
+  </div></header>
 }
 function CurrentView() {
   switch (S.view as View) {
@@ -123,8 +118,8 @@ export default function App() {
   useEffect(() => { document.body.classList.toggle('ai-mode', S.view === 'ai'); document.body.classList.toggle('pc-mode', wide) })
   return <>
     {wide ? <div className="pc">
-      <SideNav />
-      <div className="pc-main">{S.view === 'library' || S.view === 'book' ? <SplitLibrary /> : <div className="wrap"><CurrentView /></div>}</div>
+      <TopNav />
+      <div className="pc-main">{S.view === 'library' ? <PcHome /> : S.view === 'book' ? <PcBook /> : <div className="wrap"><CurrentView /></div>}</div>
     </div> : <>
       <div className="wrap"><CurrentView /></div>
       <Fab />

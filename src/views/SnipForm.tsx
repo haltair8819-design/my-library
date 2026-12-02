@@ -204,7 +204,7 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
     setTimeout(() => {
       grow($<HTMLTextAreaElement>('f-ttl')); grow($<HTMLTextAreaElement>('f-txt'), 220); grow($<HTMLTextAreaElement>('f-memo'), 60)
       if (!autoFocus) return
-      const el = s ? $('f-txt') : (prefill?.text ? $('f-txt') : $('f-ttl')); if (el) { el.focus(); if (inline) el.closest('.ed')?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
+      const el = s ? $('f-txt') : (prefill?.text ? $('f-txt') : $('f-ttl')); if (el) el.focus(inline ? { preventScroll: true } : undefined)
     }, 50)
     if (prefill?.ai && navigator.onLine) { const btn = document.querySelector<HTMLButtonElement>('[data-ai-title]'); if (btn) aiTitle(btn, true, prefill.raw) }
     if (prefill?.text) setTimeout(() => commit(), 60)
@@ -325,21 +325,24 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
     </div>
   </div>
 }
-/* PC 모드: 책 화면 안에 늘 열려 있는 글쓰기 칸 (v3.2.1) — 폰의 전체 화면 글쓰기와 같은 모양
- * 문장을 누르거나 ＋ 문장을 누르면 창 대신 이 칸이 그 문장으로 바뀌어요 */
-export const PC_ED = { edit: null as null | { bid: string | null; id: string | null; type?: string; prefill?: SnipPrefill }, k: 0 }
+/* PC 모드: 책 화면 오른쪽 쓰기 칸 (v3.3) — 폰의 전체 화면 글쓰기와 같은 모양
+ * 카드를 누르거나 ＋ 문장을 누르면 창 대신 오른쪽 칸이 열려요. open = 칸이 열린 책 ID */
+export const PC_ED = { edit: null as null | { bid: string | null; id: string | null; type?: string; prefill?: SnipPrefill }, k: 0, open: null as string | null }
+export function closePcEditor() {
+  if (S.snipFormClose) S.snipFormClose()   // 쓰던 것 저장
+  PC_ED.open = null; PC_ED.edit = null; PC_ED.k++; emit()
+}
 export function InlineSnipEditor({ bid }: { bid: string }) {
   const e = PC_ED.edit && PC_ED.edit.bid === bid ? PC_ED.edit : null
   const done = () => { PC_ED.edit = null; PC_ED.k++; emit() }
-  return <SnipForm key={'pc' + PC_ED.k + bid + (e ? '' : S.bookTab)} id0={e ? e.id : null} forceType={e ? e.type : undefined} prefill={e ? e.prefill : undefined}
-    inline onDone={done} autoFocus={!!e} />
+  return <SnipForm key={'pc' + PC_ED.k + bid} id0={e ? e.id : null} forceType={e ? e.type : undefined} prefill={e ? e.prefill : undefined}
+    inline onDone={done} autoFocus />
 }
 export function openSnipForm(id: string | null, forceType?: string, prefill?: SnipPrefill) {
   if (!book(S.bookId)) return
   if (isWide() && S.view === 'book' && !S.snipSel) {
     if (S.snipFormClose) S.snipFormClose()   // 쓰던 것 먼저 저장
-    PC_ED.edit = { bid: S.bookId, id, type: forceType || prefill?.type, prefill }; PC_ED.k++
-    if (forceType && forceType !== '인용' && S.bookTab !== '생각') S.bookTab = '생각'
+    PC_ED.edit = { bid: S.bookId, id, type: forceType || prefill?.type, prefill }; PC_ED.k++; PC_ED.open = S.bookId
     emit(); return
   }
   modal(<SnipForm key={'sf' + Date.now()} id0={id} forceType={forceType} prefill={prefill} />, { full: true, onClose: () => { if (S.snipFormClose) S.snipFormClose() } })

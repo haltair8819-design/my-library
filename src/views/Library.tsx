@@ -11,7 +11,7 @@ import { openSettings } from './Settings'
 import { openNote, plainText } from '../lib/notes'
 import { openMemo } from './Records'
 
-function StatsRow() {
+export function StatsRow() {
   const y = S.today.slice(0, 4)
   const done = S.books.filter((b: Rec) => b['상태'] === '완독' && String(b['완독일']).startsWith(y)).length
   const reading = S.books.filter((b: Rec) => b['상태'] === '읽는중').length
@@ -24,7 +24,7 @@ function StatsRow() {
     <div className="stat tap" onClick={openLife}><b>{S.snips.filter((s: Rec) => lifeOf(s) > 0).length.toLocaleString()}</b><span>인생 문장 ›</span></div>
   </div>
 }
-function Goal() {
+export function Goal() {
   const y = S.today.slice(0, 4)
   const done = S.books.filter((b: Rec) => b['상태'] === '완독' && String(b['완독일']).startsWith(y)).length
   const g = Number(S.settings.goal) || 0
@@ -33,20 +33,20 @@ function Goal() {
     <div className="bar"><i style={{ width: Math.min(100, done / g * 100) + '%' }} /></div></div></div>
 }
 // 서재 위: 오늘 읽은 양 · 연속 기록
-function ReadStrip() {
+export function ReadStrip() {
   if (!readLogs().length) return null
   const all = dailyAll(), t = all[S.today], st = readStreak(all)
   let week = 0; for (let i = 0; i < 7; i++) { const d = all[addDays(S.today, -i)]; if (d) week += d.n }
   return <div className="read-strip" onClick={() => { go('stats'); setTimeout(() => { const e = document.getElementById('daily-panel'); if (e) e.scrollIntoView({ block: 'start' }) }, 80) }}>
     <div>{t ? <>오늘 <b>{t.n}쪽</b> 읽었어요</> : '오늘은 아직 기록이 없어요'}{st >= 2 ? ` · 🔥 ${st}일 연속` : ''}</div><span>이번 주 {week.toLocaleString()}쪽 ›</span></div>
 }
-function DueList({ field, icon, label }: { field: string; icon: string; label: string }) {
+export function DueList({ field, icon, label }: { field: string; icon: string; label: string }) {
   const list = S.books.filter((b: Rec) => { const d = dayDiff(b[field]); return d !== null && d <= 3 }).sort((a: Rec, b: Rec) => (dayDiff(a[field]) as number) - (dayDiff(b[field]) as number))
   if (!list.length) return null
   return <div className="due">{icon} {label}: {list.map((b: Rec, i: number) => { const d = dayDiff(b[field]) as number; return <span key={b.ID}>{i ? ', ' : ''}<a onClick={() => go('book', b.ID)}>{b['제목']}</a> ({d < 0 ? -d + '일 지남' : d === 0 ? '오늘' : 'D-' + d})</span> })}</div>
 }
 // 다시 만나는 문장 (앱을 켤 때마다 다른 문장)
-function TodayQuote() {
+export function TodayQuote() {
   const pool = S.snips.filter((s: Rec) => !isThought(s) && s['유형'] !== '메모' && sText(s).length >= 30 && String(s['내용']).length <= 600)
   if (!pool.length) return null
   if (S.quoteSeed == null) S.quoteSeed = Math.floor(Math.random() * 1e9)
@@ -119,7 +119,7 @@ function OtherHits({ q0 }: { q0: string }) {
   </>
 }
 
-function List() {
+export function List() {
   const q = S.q.trim().toLowerCase()
   if (!S.loaded) return <div id="list" className="list">{S.needLogin ? <div className="empty">구글로 로그인하면 서재가 열려요.</div> : S.loadError ? <div className="empty">{S.loadError}<br /><br /><button className="btn" onClick={() => location.reload()}>다시 시도</button></div> : <div className="loading">서재를 불러오는 중…</div>}</div>
   let rows: Rec[] = S.books.filter((b: Rec) => q || (S.filter === '전체' ? b['상태'] !== '읽을예정' : b['상태'] === S.filter))   // 검색할 때는 모든 책에서 · 전체는 읽고 싶은 책 빼고
