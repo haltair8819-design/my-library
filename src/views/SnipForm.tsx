@@ -1,5 +1,5 @@
 /* 필사 · 내 생각 · 메모 입력 창 — 예전 openSnipForm (임시저장 · 맞춤법 · AI 제목/키워드 · 받아쓰기 · 붙여넣기) */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { S, LS, emit, book, snipsOf, sText, sMemo, uniq, uid, normKw, platOf, resolveId, pgLabel, MEMO_SEP, type Rec } from '../lib/core'
 import { lifeOf, LIFE, togetherOn, isShared, bookSnipShared, call, deleteSnip } from '../lib/book'
 import { tgShareNew, tgHasPartner, tgName } from '../lib/together'
@@ -8,6 +8,7 @@ import { Store } from '../lib/store/server'
 import { modal, closeModal, toast, errMsg } from '../lib/ui'
 import { $, toggleDictate, startRecording, recSnipDone, stopDictate } from '../lib/voice'
 import { deleteMemo } from '../lib/memo'
+import { isWide } from '../lib/wide'
 
 const SNIP_DRAFT_KEY = 'snip_draft_v1'
 type Vals = { type: string; ttl: string; txt: string; memo: string; page: string; kw: string }
@@ -100,7 +101,7 @@ export const IcBack = () => <svg width="22" height="22" viewBox="0 0 24 24" fill
 export const IcDown = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
 
 /* v3.1: 화면 전체를 쓰는 글쓰기 — 쓰는 대로 저장(저장 버튼 없음) · 제목 아래 속성 한 줄 · 키보드 위 도구 줄 */
-function SnipForm({ id0, forceType, prefill }: { id0: string | null; forceType?: string; prefill?: SnipPrefill }) {
+function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }: { id0: string | null; forceType?: string; prefill?: SnipPrefill; inline?: boolean; onDone?: () => void; autoFocus?: boolean }) {
   const id = id0 ? resolveId(id0) : null
   const s: Rec | undefined = id ? S.snips.find((x: Rec) => x.ID === id) : undefined
   const b = book(S.bookId) || {}
@@ -114,8 +115,10 @@ function SnipForm({ id0, forceType, prefill }: { id0: string | null; forceType?:
   const [draftNote, setDraftNote] = useState<{ label: string; orig: Vals } | null>(null)
   const [saved, setSaved] = useState<{ t: string; cls?: string }>(s ? { t: '저장됨', cls: 'ok' } : { t: '' })
   const [spell, setSpell] = useState<{ busy?: boolean; err?: string; list?: Rec[] } | null>(null)
-  const kb = useKbOffset()
-  const st = useRef({ on: true, key: s ? 'id:' + s.ID : 'new:' + S.bookId, base: null as Vals | null, t: 0, type, life, id: id || ('T' + uid()), made: !!s, last: '', dead: false, memoMoved: false })
+  const kb0 = useKbOffset(), kb = inline ? 0 : kb0
+  const flushRef = useRef<(() => void) | null>(null)
+  const close = () => { if (inline) { if (onDone) onDone() } else closeModal() }
+  const st = useRef({ bid: S.bookId as string | null, on: true, key: s ? 'id:' + s.ID : 'new:' + S.bookId, base: null as Vals | null, t: 0, type, life, id: id || ('T' + uid()), made: !!s, last: '', dead: false, memoMoved: false })
   st.current.type = type; st.current.life = life
   const allKw = uniq<string>(S.snips.flatMap((x: Rec) => String(x['키워드'] || '').split(',').map(k => k.trim())))
   const bookKw = uniq<string>(snipsOf(b.ID).flatMap(x => String(x['키워드'] || '').split(',').map(k => k.trim())))
@@ -143,7 +146,7 @@ function SnipForm({ id0, forceType, prefill }: { id0: string | null; forceType?:
     const t = st.current.type
     if (!txt) return null
     const rid = resolveId(st.current.id)
-    const data: Rec = { ID: rid, '책ID': S.bookId, '유형': t, '내용': txt + (memoV ? MEMO_SEP + memoV : ''),
+    const data: Rec = { ID: rid, '책ID': st.current.bid, '유형': t, '내용': txt + (memoV ? MEMO_SEP + memoV : ''),
       '쪽수': val('f-page').trim().replace(/\s*p$/i, ''), '제목': val('f-ttl').trim(), '키워드': normKw(val('f-kw')) }
     const share = $<HTMLInputElement>('f-share'); if (share) data['공개'] = share.checked && t !== '메모'
     data['인생'] = st.current.life || ''
@@ -180,7 +183,7 @@ function SnipForm({ id0, forceType, prefill }: { id0: string | null; forceType?:
   }
   useEffect(() => {
     // 창을 닫을 때(뒤로 · 완료 · 바깥) 마지막으로 한 번 더 저장
-    S.snipFormClose = () => {
+    S.snipFormClose = flushRef.current = () => {
       clearTimeout(st.current.t); stopDictate()
       if (st.current.dead) return
       const hadText = !!val('f-txt').trim()
@@ -200,24 +203,27 @@ function SnipForm({ id0, forceType, prefill }: { id0: string | null; forceType?:
     }
     setTimeout(() => {
       grow($<HTMLTextAreaElement>('f-ttl')); grow($<HTMLTextAreaElement>('f-txt'), 220); grow($<HTMLTextAreaElement>('f-memo'), 60)
-      const el = s ? $('f-txt') : (prefill?.text ? $('f-txt') : $('f-ttl')); if (el) el.focus()
+      if (!autoFocus) return
+      const el = s ? $('f-txt') : (prefill?.text ? $('f-txt') : $('f-ttl')); if (el) { el.focus(); if (inline) el.closest('.ed')?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
     }, 50)
     if (prefill?.ai && navigator.onLine) { const btn = document.querySelector<HTMLButtonElement>('[data-ai-title]'); if (btn) aiTitle(btn, true, prefill.raw) }
     if (prefill?.text) setTimeout(() => commit(), 60)
-    return () => { S.snipFormClose = null }
+    return () => { if (S.snipFormClose === flushRef.current) S.snipFormClose = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // PC 모드(책 화면 안 글쓰기): 다른 책으로 옮기거나 화면을 떠날 때 쓰던 것 저장 (칸이 사라지기 전에)
+  useLayoutEffect(() => () => { if (inline && flushRef.current) flushRef.current() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const first = useRef(true)
   useEffect(() => { if (first.current) { first.current = false; return } soon() }, [type, life]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const remove = () => {
     setMenu(false)
-    if (!st.current.made) { if (!confirm('쓰던 내용을 지울까요?')) return; st.current.dead = true; LS.del(SNIP_DRAFT_KEY); closeModal(); return }
+    if (!st.current.made) { if (!confirm('쓰던 내용을 지울까요?')) return; st.current.dead = true; LS.del(SNIP_DRAFT_KEY); close(); return }
     if (!confirm('이 문장을 삭제할까요?')) return
     st.current.dead = true; clearTimeout(st.current.t); LS.del(SNIP_DRAFT_KEY); deleteSnip(resolveId(st.current.id))
-    closeModal(); toast('삭제했어요')
+    close(); toast('삭제했어요')
   }
-  const nextSnip = () => { setMenu(false); if (!val('f-txt').trim()) { toast('내용을 먼저 적어 주세요'); return } commit(); openSnipForm(null, st.current.type === '메모' ? '메모' : st.current.type) }
+  const nextSnip = () => { setMenu(false); if (!val('f-txt').trim()) { toast('내용을 먼저 적어 주세요'); return } if (inline) { close(); return } commit(); openSnipForm(null, st.current.type === '메모' ? '메모' : st.current.type) }
   const runSpell = async () => {
     setMenu(false)
     const txt = val('f-txt').trim(), memo = val('f-memo').trim(), ttl = val('f-ttl').trim()
@@ -242,24 +248,32 @@ function SnipForm({ id0, forceType, prefill }: { id0: string | null; forceType?:
   const kws = pv.kw.split(',').map(x => x.trim()).filter(Boolean)
   const sharable = togetherOn() && type !== '메모'
   const typeName = (t: string) => t === '인용' ? '필사' : t === '생각' ? '내 생각' : '메모'
-  return <div className="ed" onInput={onInput} style={{ ['--ed-fs' as string]: fs + 'px' }}>
-    <div className="ed-top">
+  const onKey = (e: React.KeyboardEvent) => { if (inline && (e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!val('f-txt').trim()) { toast('내용을 먼저 적어 주세요'); return } close() } }
+  return <div className={'ed' + (inline ? ' inline' : '')} onInput={onInput} onKeyDown={onKey} style={{ ['--ed-fs' as string]: fs + 'px' }}>
+    {inline ? <div className="ed-top">
+      <span className={'ed-saved ' + (saved.cls || '')} id="draft-state">{saved.cls === 'ok' ? '✓ ' : ''}{saved.t || (s ? '문장 고치는 중' : '새 문장')}</span>
+      <div className="ed-top-r">
+        <span className="ed-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 저장하고 다음</span>
+        <button type="button" className="ed-ic" aria-label="더 보기" onClick={() => setMenu(!menu)}>⋯</button>
+        <button type="button" className="btn primary ed-done" onClick={() => { if (!s && !val('f-txt').trim()) { toast('내용을 먼저 적어 주세요'); return } close() }}>{s ? '완료' : '저장 · 다음 문장'}</button>
+      </div>
+    </div> : <div className="ed-top">
       <button type="button" className="ed-ic" aria-label="뒤로 (저장돼요)" onClick={closeModal}><IcBack /></button>
       <span className={'ed-saved ' + (saved.cls || '')} id="draft-state">{saved.cls === 'ok' ? '✓ ' : ''}{saved.t}</span>
       <div className="ed-top-r">
         <button type="button" className="ed-ic" aria-label="더 보기" onClick={() => setMenu(!menu)}>⋯</button>
         <button type="button" className="btn primary ed-done" onClick={closeModal}>완료</button>
       </div>
-    </div>
+    </div>}
     {menu && <div className="ed-menu" role="menu">
       <button type="button" onClick={() => { setMenu(false); pasteClip() }}>📋 붙여넣기</button>
       <button type="button" onClick={() => { setMenu(false); startRecording('snip', recSnipDone) }}>🎙 읽어서 넣기</button>
       <button type="button" disabled={spell?.busy} onClick={runSpell}>✓ 맞춤법</button>
       <button type="button" onClick={() => { setFs(nextEdFont()); setMenu(false) }}>Aa 글자 크기 ({fs})</button>
-      <button type="button" onClick={nextSnip}>＋ 저장하고 다음 문장</button>
+      {!inline && <button type="button" onClick={nextSnip}>＋ 저장하고 다음 문장</button>}
       <button type="button" className="danger" onClick={remove}>🗑 {s || saved.cls === 'ok' ? '삭제' : '쓰던 내용 지우기'}</button>
     </div>}
-    <div className="ed-page" style={{ paddingBottom: 90 + kb }}>
+    <div className="ed-page" style={{ paddingBottom: inline ? 14 : 90 + kb }}>
       <div id="draft-note">{draftNote && <div className="draft-note"><span>✎ {draftNote.label}에 쓰던 내용을 불러왔어요</span><button type="button" onClick={() => { fill(draftNote.orig); LS.del(SNIP_DRAFT_KEY); setDraftNote(null); toast(s ? '저장된 내용으로 되돌렸어요' : '임시저장을 지웠어요') }}>{s ? '원래대로' : '지우기'}</button></div>}</div>
       <div className="ed-types" id="seg">{['인용', '생각', '메모'].map(t => <button type="button" key={t} className={type === t ? 'on' : ''} onClick={() => setType(t)}>{typeName(t)}</button>)}</div>
       <textarea className="ed-title" id="f-ttl" rows={1} defaultValue={s ? s['제목'] : ''} placeholder="제목 (비워 두면 AI가 붙여요)"
@@ -299,7 +313,7 @@ function SnipForm({ id0, forceType, prefill }: { id0: string | null; forceType?:
         <textarea id="f-memo" rows={2} placeholder="떠오른 것, 찾아볼 것, 연결되는 생각" defaultValue={s ? sMemo(s) : ''} /></div>
       {type === '인용' && !memoOpen && <button type="button" className="ed-add" id="memo-add" onClick={openMemo}>＋ 메모 달기</button>}
     </div>
-    <div className="ed-kb" style={{ bottom: kb }} onMouseDown={e => e.preventDefault()}>
+    <div className={'ed-kb' + (inline ? ' inline' : '')} style={inline ? undefined : { bottom: kb }} onMouseDown={e => e.preventDefault()}>
       <button type="button" className="ed-tb" onClick={() => openProps('f-page')}><b>p.</b>쪽수</button>
       <button type="button" className="ed-tb" onClick={togglePct}><b>%</b>위치</button>
       {type !== '메모' && <button type="button" className="ed-tb life" onClick={() => setLife((life + 1) % 4)}><b>{life ? '★'.repeat(life) : '☆'}</b>인생</button>}
@@ -307,12 +321,27 @@ function SnipForm({ id0, forceType, prefill }: { id0: string | null; forceType?:
       {type === '인용' && <button type="button" className="ed-tb" onClick={openMemo}><b>✎</b>메모</button>}
       <button type="button" className="ed-tb" onClick={e => toggleDictate(e.currentTarget, 'f-txt')}><b>🎤</b>음성</button>
       <button type="button" className="ed-tb ai" data-ai-title onClick={e => aiTitle(e.currentTarget)}>AI 제목</button>
-      <button type="button" className="ed-tb end" aria-label="키보드 내리기" onClick={() => (document.activeElement as HTMLElement | null)?.blur()}><IcDown /></button>
+      {!inline && <button type="button" className="ed-tb end" aria-label="키보드 내리기" onClick={() => (document.activeElement as HTMLElement | null)?.blur()}><IcDown /></button>}
     </div>
   </div>
 }
+/* PC 모드: 책 화면 안에 늘 열려 있는 글쓰기 칸 (v3.2.1) — 폰의 전체 화면 글쓰기와 같은 모양
+ * 문장을 누르거나 ＋ 문장을 누르면 창 대신 이 칸이 그 문장으로 바뀌어요 */
+export const PC_ED = { edit: null as null | { bid: string | null; id: string | null; type?: string; prefill?: SnipPrefill }, k: 0 }
+export function InlineSnipEditor({ bid }: { bid: string }) {
+  const e = PC_ED.edit && PC_ED.edit.bid === bid ? PC_ED.edit : null
+  const done = () => { PC_ED.edit = null; PC_ED.k++; emit() }
+  return <SnipForm key={'pc' + PC_ED.k + bid + (e ? '' : S.bookTab)} id0={e ? e.id : null} forceType={e ? e.type : undefined} prefill={e ? e.prefill : undefined}
+    inline onDone={done} autoFocus={!!e} />
+}
 export function openSnipForm(id: string | null, forceType?: string, prefill?: SnipPrefill) {
   if (!book(S.bookId)) return
+  if (isWide() && S.view === 'book' && !S.snipSel) {
+    if (S.snipFormClose) S.snipFormClose()   // 쓰던 것 먼저 저장
+    PC_ED.edit = { bid: S.bookId, id, type: forceType || prefill?.type, prefill }; PC_ED.k++
+    if (forceType && forceType !== '인용' && S.bookTab !== '생각') S.bookTab = '생각'
+    emit(); return
+  }
   modal(<SnipForm key={'sf' + Date.now()} id0={id} forceType={forceType} prefill={prefill} />, { full: true, onClose: () => { if (S.snipFormClose) S.snipFormClose() } })
 }
 export function flashSnip(id: string) {
