@@ -1,4 +1,5 @@
-/* 앱 뼈대: 화면 하나 + 아래 탭 5개 + ＋ 버튼 + 창 · 알림 · 녹음 창 · 잠금 */
+/* 앱 뼈대: 화면 하나 + 아래 탭 5개 + ＋ 버튼 + 창 · 알림 · 녹음 창 · 잠금
+ * PC 모드(화면 폭 1100px 이상): 왼쪽 메뉴 + (서재 · 책) 책 목록 | 책 화면 나란히 */
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { S, LS, subscribe, getVersion, book, type View } from './lib/core'
 import { togetherOn } from './lib/book'
@@ -18,6 +19,8 @@ import { MoreView, SettingsView, LockScreen } from './views/Settings'
 import { ReqView } from './views/Req'
 import { openSnipForm } from './views/SnipForm'
 import { openBookForm } from './views/BookForms'
+import { SyncBadge } from './components/SyncBadge'
+import { useWide } from './lib/wide'
 
 const ICONS: Record<string, React.ReactNode> = {
   library: <svg viewBox="0 0 24 24"><path d="M4 19V5a1 1 0 0 1 1-1h3v16H5a1 1 0 0 1-1-1zM8 4h4v16H8M12 6.5l3.6-1 3.4 13.6-3.6 1z" /></svg>,
@@ -36,14 +39,15 @@ function Nav() {
     <button key={v} data-v={v} className={tab === v ? 'on' : ''} onClick={() => go(v)}>{ICONS[v]}{label}{v === 'together' && <i className={'tg-dot ' + ((S.tg.incoming || []).length ? '' : 'hidden')} />}</button>)}</nav>
 }
 // ＋ 버튼: 지금 보고 있는 탭에 맞는 것만 (서재 → 책 추가, 기록 → 새 기록, 책 → 문장)
+const fabClick = () => {
+  if (S.view === 'book' && book(S.bookId)) openSnipForm(null, S.bookTab === '생각' ? '생각' : '인용')
+  else if (S.view === 'library') openBookForm(null)
+  else if (S.view === 'notes') openNewRecord()
+  else openQuickMenu()
+}
 function Fab() {
   const hide = !FAB_VIEWS.includes(S.view) || (S.view === 'book' && !!S.snipSel) || (S.view === 'notes' && !!S.recSel) || !S.loaded
-  const click = () => {
-    if (S.view === 'book' && book(S.bookId)) openSnipForm(null, S.bookTab === '생각' ? '생각' : '인용')
-    else if (S.view === 'library') openBookForm(null)
-    else if (S.view === 'notes') openNewRecord()
-    else openQuickMenu()
-  }
+  const click = fabClick
   return <button className={'fab ' + (hide ? 'hidden' : '')} id="fab" aria-label={FAB_LABEL[S.view] || '빠르게 남기기'} onClick={click}>＋</button>
 }
 function RecOverlay() {
@@ -56,6 +60,26 @@ function RecOverlay() {
     <div className="small" style={{ margin: '8px 0 14px', lineHeight: 1.55 }}>{label}</div>
     <div className="actions" style={{ margin: 0 }}><button className="btn" onClick={cancelRecording}>취소</button>
       <button className="btn primary grow" onClick={finishRecording}>녹음 끝 · 정리하기</button></div></div></div>
+}
+// PC 모드 왼쪽 메뉴: 아래 탭과 같은 5개 + 지금 화면에 맞는 추가 버튼
+function SideNav() {
+  const tab = TAB_OF[S.view as View] || S.view
+  const add = FAB_VIEWS.includes(S.view) ? (FAB_LABEL[S.view] || '빠르게 남기기') : '빠르게 남기기'
+  return <aside className="pc-side">
+    <div className="pc-brand"><h1>나의 서재</h1><SyncBadge /></div>
+    <nav className="pc-nav" aria-label="메뉴">{TABS.filter(([v]) => v !== 'together' || togetherOn()).map(([v, label]) =>
+      <button key={v} className={tab === v ? 'on' : ''} onClick={() => go(v)}>{ICONS[v]}<span>{label}</span>{v === 'together' && <i className={'tg-dot ' + ((S.tg.incoming || []).length ? '' : 'hidden')} />}</button>)}</nav>
+    {S.loaded && <button className="btn primary pc-add" onClick={fabClick}>＋ {add}</button>}
+  </aside>
+}
+// PC 모드 서재 · 책: 왼쪽 책 목록, 오른쪽 책 화면
+function SplitLibrary() {
+  const showBook = S.view === 'book' && book(S.bookId)
+  return <div className="pc-split">
+    <div className="pc-list"><LibraryView /></div>
+    <div className="pc-detail">{showBook ? <BookView embedded /> : <div className="pc-pick">
+      <div className="pc-pick-in"><b>책을 골라 주세요</b><span>왼쪽 목록에서 책을 누르면 여기에 필사와 내 생각이 펼쳐져요.<br />책 화면에서는 문장을 바로 옮겨 적을 수 있어요.</span></div></div>}</div>
+  </div>
 }
 function CurrentView() {
   switch (S.view as View) {
@@ -95,11 +119,17 @@ function useLock() {
 export default function App() {
   useSyncExternalStore(subscribe, getVersion)
   const [locked, unlock] = useLock()
-  useEffect(() => { document.body.classList.toggle('ai-mode', S.view === 'ai') })
+  const wide = useWide()
+  useEffect(() => { document.body.classList.toggle('ai-mode', S.view === 'ai'); document.body.classList.toggle('pc-mode', wide) })
   return <>
-    <div className="wrap"><CurrentView /></div>
-    <Fab />
-    <Nav />
+    {wide ? <div className="pc">
+      <SideNav />
+      <div className="pc-main">{S.view === 'library' || S.view === 'book' ? <SplitLibrary /> : <div className="wrap"><CurrentView /></div>}</div>
+    </div> : <>
+      <div className="wrap"><CurrentView /></div>
+      <Fab />
+      <Nav />
+    </>}
     <ModalHost />
     <RecOverlay />
     {locked && <LockScreen onOpen={unlock} />}

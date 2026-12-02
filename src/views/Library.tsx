@@ -68,7 +68,8 @@ export function BookCard({ b }: { b: Rec }) {
     if (tab) { S.bookTab = tab; emit(); setTimeout(() => { const el = document.getElementById('book-tabs'); if (el) el.scrollIntoView({ block: 'start' }) }, 30) }
   }
   const tab = (t: string) => (e: React.MouseEvent) => { e.stopPropagation(); open(t) }
-  return <div className="book" data-id={b.ID} onClick={() => open()}>
+  const on = S.view === 'book' && S.bookId === b.ID   // PC 모드: 오른쪽에 열린 책
+  return <div className={'book' + (on ? ' on' : '')} data-id={b.ID} onClick={() => open()}>
     <Spine b={b} />
     <div className="binfo">
       <div className="btitle">{b['제목']}</div>

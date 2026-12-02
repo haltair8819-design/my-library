@@ -14,6 +14,7 @@ import { TgAlso, BookComments, MyReactLine } from '../components/TogetherParts'
 import { openSnipForm } from './SnipForm'
 import { openBookForm, openRating, openLogEdit, openLogAdd, wdOf } from './BookForms'
 import { notesLinkingHere, openNote, plainText } from '../lib/notes'
+import { QuickSnip } from './QuickSnip'
 
 export function openSnipInBook(id: string) {
   const s = S.snips.find((x: Rec) => x.ID === id); if (!s) return
@@ -200,7 +201,7 @@ function useDrag(list: React.RefObject<HTMLDivElement | null>) {
   }
 }
 
-export function BookView() {
+export function BookView({ embedded }: { embedded?: boolean } = {}) {
   const b = book(S.bookId)
   const listRef = useRef<HTMLDivElement>(null)
   const onDrag = useDrag(listRef)
@@ -239,7 +240,7 @@ export function BookView() {
   }
   return <section id="v-book" style={{ ['--bc' as string]: spineColor(b) } as React.CSSProperties}>
     <div className="topbar">
-      <button className="iconbtn" onClick={bookBack}>← 서재</button>
+      {embedded ? <span /> : <button className="iconbtn" onClick={bookBack}>← 서재</button>}
       <button className="iconbtn" onClick={() => openBookForm(b.ID)}>정보 수정</button>
     </div>
     <div className="detail-head">
@@ -269,6 +270,7 @@ export function BookView() {
     {tab === '필사' ? <>
       <div className="sec-head tight"><h2>필사</h2>
         <div style={{ display: 'flex', gap: 6 }}>{doneBtn}{!reo && <button className="btn" onClick={() => openSnipForm(null, '인용')}>+ 문장</button>}</div></div>
+      {embedded && !reo && <QuickSnip key={'qs' + b.ID} b={b} />}
       {reoNote}
       {lifeN > 0 && !reo && <div className="chips snip-view" id="snip-view">
         <button className={'chip ' + (!sv ? 'on' : '')} onClick={() => { LS.set('snip_view', ''); setHint(x => x + 1) }}>기본 순서</button>

@@ -4,6 +4,7 @@
  *  창(입력 · 설정 창)이 열려 있으면 뒤로 가기는 창만 닫아요. */
 import { S, emit, book, resolveId, type View } from './core'
 import { M, closeModal } from './ui'
+import { isWide } from './wide'
 
 export const TOP_VIEWS: View[] = ['library', 'notes', 'memo', 'together', 'graph', 'more']
 // 화면마다 아래 탭 어디에 불이 켜지는지
@@ -40,6 +41,7 @@ export function go(view: View, id?: string) {
       else if (d < want) history.pushState(st(want), '', url)
       else { S.pendingNav = { view, id, depth: want, url }; if (M.node) { S.popClosing = true; closeModal(); S.popClosing = false } history.go(want - d); return }   // 위에 쌓인 화면을 걷어 내고 탭으로
     } else if (modalTop) history.replaceState(st(d), '', url)   // 열린 창 자리를 그 화면으로
+    else if (isWide() && view === 'book' && S.view === 'book') history.replaceState(st(d), '', url)   // PC 모드: 목록에서 다른 책을 눌러도 뒤로 가기가 쌓이지 않게
     else history.pushState(st(d + 1), '', url)
   } catch { /* 무시 */ }
   if (M.node) { S.popClosing = true; closeModal(); S.popClosing = false }
