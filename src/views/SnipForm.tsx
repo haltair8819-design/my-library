@@ -93,9 +93,46 @@ export function useKbOffset() {
     const vv = window.visualViewport; if (!vv) return
     const f = () => setOff(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)))
     vv.addEventListener('resize', f); vv.addEventListener('scroll', f); f()
-    return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f) }
+    // 쓰는 줄(커서)이 도구 줄 · 키보드 뒤로 숨지 않게 따라 올리기
+    let raf = 0
+    const follow = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => caretFollow()) }
+    const later = () => { follow(); setTimeout(follow, 120); setTimeout(follow, 320) }   // 키보드가 다 올라온 뒤에도 한 번 더
+    document.addEventListener('selectionchange', follow); document.addEventListener('input', follow, true)
+    vv.addEventListener('resize', later)
+    return () => {
+      vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f)
+      document.removeEventListener('selectionchange', follow); document.removeEventListener('input', follow, true)
+      vv.removeEventListener('resize', later); cancelAnimationFrame(raf)
+    }
   }, [])
   return off
+}
+// 글 상자 안 커서의 위 · 아래 위치(화면 기준) — 같은 모양의 보이지 않는 복사본으로 재요
+function caretRect(ta: HTMLTextAreaElement | HTMLInputElement) {
+  const r = ta.getBoundingClientRect(), cs = getComputedStyle(ta)
+  const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6
+  if (ta.tagName !== 'TEXTAREA') return { top: r.top, bottom: r.bottom }
+  const m = document.createElement('div')
+  for (const k of ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderStyle', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'wordBreak', 'overflowWrap', 'tabSize', 'textIndent'] as const) (m.style as unknown as Record<string, string>)[k] = cs[k] as string
+  m.style.position = 'absolute'; m.style.visibility = 'hidden'; m.style.top = '0'; m.style.left = '-9999px'; m.style.whiteSpace = 'pre-wrap'; m.style.height = 'auto'
+  m.textContent = ta.value.slice(0, ta.selectionEnd ?? ta.value.length)
+  const mk = document.createElement('span'); mk.textContent = '\u200b'; m.appendChild(mk)
+  document.body.appendChild(m)
+  const y = mk.offsetTop - ta.scrollTop
+  m.remove()
+  return { top: r.top + y, bottom: r.top + y + lh }
+}
+function caretFollow() {
+  const el = document.activeElement as HTMLTextAreaElement | HTMLInputElement | null
+  if (!el || !/^(TEXTAREA|INPUT)$/.test(el.tagName)) return
+  const sc = el.closest<HTMLElement>('.sheet.full'); if (!sc) return
+  const bar = sc.querySelector<HTMLElement>('.ed-kb:not(.inline)'), top = sc.querySelector<HTMLElement>('.ed-top')
+  const vv = window.visualViewport
+  const limit = (bar ? bar.getBoundingClientRect().top : (vv ? vv.offsetTop + vv.height : window.innerHeight)) - 16
+  const head = Math.max(top ? top.getBoundingClientRect().bottom : 0, vv ? vv.offsetTop : 0) + 8
+  const c = caretRect(el)
+  if (c.bottom > limit) sc.scrollTop += Math.ceil(c.bottom - limit)
+  else if (c.top < head && c.bottom - c.top < limit - head) sc.scrollTop -= Math.ceil(head - c.top)
 }
 export const IcBack = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
 export const IcDown = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
