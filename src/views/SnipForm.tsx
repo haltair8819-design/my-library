@@ -125,11 +125,14 @@ function caretRect(ta: HTMLTextAreaElement | HTMLInputElement) {
 function caretFollow() {
   const el = document.activeElement as HTMLTextAreaElement | HTMLInputElement | null
   if (!el || !/^(TEXTAREA|INPUT)$/.test(el.tagName)) return
-  const sc = el.closest<HTMLElement>('.sheet.full'); if (!sc) return
-  const bar = sc.querySelector<HTMLElement>('.ed-kb:not(.inline)'), top = sc.querySelector<HTMLElement>('.ed-top')
+  // 폰: 전체 화면 글쓰기 창 / PC: 책 화면 오른쪽 쓰기 칸
+  const sc = el.closest<HTMLElement>('.sheet.full, .pc-pane'); if (!sc) return
+  const ed = el.closest<HTMLElement>('.ed'); if (!ed) return
+  const pc = !sc.classList.contains('sheet')
+  const bar = ed.querySelector<HTMLElement>('.ed-kb'), top = pc ? sc.querySelector<HTMLElement>('.pc-pane-h') : ed.querySelector<HTMLElement>('.ed-top')
   const vv = window.visualViewport
   const limit = (bar ? bar.getBoundingClientRect().top : (vv ? vv.offsetTop + vv.height : window.innerHeight)) - 16
-  const head = Math.max(top ? top.getBoundingClientRect().bottom : 0, vv ? vv.offsetTop : 0) + 8
+  const head = Math.max(top ? top.getBoundingClientRect().bottom : sc.getBoundingClientRect().top, vv ? vv.offsetTop : 0) + 8
   const c = caretRect(el)
   if (c.bottom > limit) sc.scrollTop += Math.ceil(c.bottom - limit)
   else if (c.top < head && c.bottom - c.top < limit - head) sc.scrollTop -= Math.ceil(head - c.top)
