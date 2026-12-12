@@ -124,10 +124,18 @@ export function parsePageInput(b: Rec, raw: string, ask: string): number | null 
   const total = Number(b['분량']) || 0; if (total && page > total) page = total
   return page
 }
+// 첫 독서 기록의 시작 쪽: 전에 적어 둔 현재 쪽수가 있으면 거기서부터.
+// 없을 때 이번 달에 시작한 책이면 처음(0쪽)부터 읽은 걸로 세고, 지난달 이전에 시작한 책만
+// 이번 달에 얼마나 읽었는지 모르니 0쪽으로 봐요 (v3.3.4 — 전엔 시작일이 오늘보다 앞이면 늘 0쪽이었어요)
+function firstBase(b: Rec, page: number, prevCur: number) {
+  if (prevCur && prevCur <= page) return prevCur
+  const st = String(b['시작일'] || '').slice(0, 10)
+  return st && st.slice(0, 7) < S.today.slice(0, 7) ? page : 0
+}
 export function readHereQuiet(id: string, page: number) {
   const b = book(id); if (!b) return
   const logs = logsOf(id), todayLog = logs.find(l => l.date === S.today), prevCur = Number(b['현재쪽수']) || 0
-  const base = logs.length ? (todayLog ? todayLog.base : null) : (prevCur && prevCur <= page ? prevCur : (b['시작일'] && String(b['시작일']).slice(0, 10) < S.today ? page : 0))
+  const base = logs.length ? (todayLog ? todayLog.base : null) : firstBase(b, page, prevCur)
   saveLog(id, S.today, page, base, todayLog && todayLog.m)
   patchBook(id, { '현재쪽수': page })
 }
@@ -139,7 +147,7 @@ export function readHere(id: string, val: string, onFinish: (id: string) => void
   const total = Number(b['분량']) || 0
   const logs = logsOf(id), prevCur = Number(b['현재쪽수']) || 0
   const todayLog = logs.find(l => l.date === S.today)
-  const base = logs.length ? (todayLog ? todayLog.base : null) : (prevCur && prevCur <= page ? prevCur : (b['시작일'] && String(b['시작일']).slice(0, 10) < S.today ? page : 0))
+  const base = logs.length ? (todayLog ? todayLog.base : null) : firstBase(b, page, prevCur)
   saveLog(id, S.today, page, logs.length && !todayLog ? null : base, todayLog && todayLog.m)
   patchBook(id, { '현재쪽수': page })
   const n = dailyOf(id)[S.today] || 0
