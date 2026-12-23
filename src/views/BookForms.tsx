@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { S, emit, book, snipsOf, platOf, PLATS, uniq, addDays, WD, dateOf, type Rec } from '../lib/core'
 import { logsOf, parseLog, dailyOf } from '../lib/logs'
+import { aiOn } from '../lib/ai'
 import { call, guessCategory, aiCategory, classifyBook, ensureOneDayLog, saveLog, deleteLog, parsePageInput, type Cat } from '../lib/book'
 import { patchBook, updateBook } from '../lib/store/local'
 import { go } from '../lib/nav'
@@ -72,7 +73,7 @@ function BookForm({ id }: { id: string | null }) {
   const info = () => { const o: Rec = {}; ['제목', '저자', '옮긴이', '출판사'].forEach(k => o[k] = $('b-' + k)?.value || ''); o.ID = id || ''; return o }
   const fillCat = (c: Cat, force: boolean) => {
     (['대분류', '중분류', '개인분류'] as const).forEach(k => { const el = $('b-' + k); if (el && c[k] && (force || !el.value.trim())) el.value = c[k] })
-    setCat(<>✓ {[c['대분류'], c['중분류'], c['개인분류']].filter(Boolean).join(' > ')} <span style={{ color: 'var(--faint)' }}>· {c.how}</span> <button type="button" className="kw-ai" onClick={() => autoCat(true)}>다시</button></>)
+    setCat(<>✓ {[c['대분류'], c['중분류'], c['개인분류']].filter(Boolean).join(' > ')} <span style={{ color: 'var(--faint)' }}>· {c.how}</span> {aiOn() && <button type="button" className="kw-ai" onClick={() => autoCat(true)}>다시</button>}</>)
   }
   const autoCat = async (aiOnly?: boolean) => {
     const inf = info()
@@ -91,7 +92,7 @@ function BookForm({ id }: { id: string | null }) {
       setRes(null)
       setCover(d['표지URL'] ? <CoverPick url={d['표지URL']} note={'검색 정보로 채웠어요' + (d['분류출처'] ? ' · ' + d['분류출처'] : '') + (d['분량'] ? '' : ' · 쪽수는 직접 입력해 주세요')} /> : null)
       toast('책 정보를 채웠어요. 확인 후 저장하세요')
-      if (!$('b-대분류')?.value.trim()) autoCat(); else setCat(<>✓ 검색 정보의 분류예요 <button type="button" className="kw-ai" onClick={() => autoCat(true)}>AI로 다시</button></>)
+      if (!$('b-대분류')?.value.trim()) autoCat(); else setCat(<>✓ 검색 정보의 분류예요 {aiOn() && <button type="button" className="kw-ai" onClick={() => autoCat(true)}>AI로 다시</button>}</>)
     } catch (e) { setRes(<div className="al-msg">{errMsg(e)}</div>) }
   }
   const search = async (auto?: boolean) => {
