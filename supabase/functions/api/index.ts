@@ -594,6 +594,7 @@ async function backupNow(ctx: Ctx) { return backupUser(adminClient(), ctx.uid); 
 async function deleteAccount(ctx: Ctx, confirmWord: string) {
   if (confirmWord !== '탈퇴') throw new Error('확인 글자가 맞지 않아요');
   const admin = adminClient();
+  try { await driveDisconnect(admin, ctx.uid); } catch { /* 연결 안 했으면 그냥 넘어가요 */ }   // 드라이브 열쇠를 구글에서도 무효로
   for (const bucket of ['avatars', 'backups']) {
     const { data: files } = await admin.storage.from(bucket).list(ctx.uid, { limit: 1000 });
     const names = (files || []).map((f: Row) => `${ctx.uid}/${f.name}`);
