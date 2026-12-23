@@ -37,6 +37,10 @@ Deno.serve(async (req) => {
     const ctx: Ctx = { sb, uid: u.user.id, cache: {} };
     const f = FNS[fn];
     if (!f) return json({ ok: false, error: '알 수 없는 요청이에요: ' + fn });
+    if (AI_FNS.has(fn)) {   // v3.4: AI는 ai_allow 표에 있는 사람만
+      const { data: ok } = await sb.from('ai_allow').select('user_id').eq('user_id', ctx.uid).maybeSingle();
+      if (!ok) return json({ ok: false, error: 'AI 기능은 지금 쓸 수 없는 계정이에요' });
+    }
     const data = await f(ctx, ...(args || []));
     return json({ ok: true, data });
   } catch (e) {
@@ -626,6 +630,7 @@ const CRON_FNS: Record<string, (admin: any, ...a: any[]) => Promise<unknown>> = 
   }
 };
 
+const AI_FNS = new Set(['askAssistant', 'suggestKeywords', 'autoKeywords', 'suggestTitle', 'noteAssist', 'transcribeAudio']);
 const FNS: Record<string, (ctx: Ctx, ...a: any[]) => Promise<unknown>> = {
   ping: async () => ({ ok: true }),
   askAssistant, suggestKeywords, autoKeywords, suggestTitle,   // scanPage(사진 필사)는 v2.15에서 뺐어요 (AI 사용량)

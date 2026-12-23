@@ -1,4 +1,5 @@
 /* 음성: 🎤 받아쓰기(말하는 대로 바로) · 🎙 녹음 후 정리(서버 AI) — 예전 lists-voice.js */
+import { aiOn } from './ai'
 import { S, emit, uid, type Rec } from './core'
 import { IDB } from './store/local'
 import { Store } from './store/server'
@@ -57,6 +58,7 @@ export const R: { on: boolean; mode: RecMode | ''; sec: number; level: number; b
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let recr: any = null
 export async function startRecording(mode: RecMode, onDone?: (res: Rec) => void) {
+  if (!aiOn()) return
   stopDictate()
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('이 기기에서는 녹음을 할 수 없어요'); return }
   let stream: MediaStream
@@ -145,7 +147,7 @@ async function voiceQueueAdd(wav: Blob, mode: RecMode) {
 }
 let voiceBusy = false
 export async function processVoiceQueue() {
-  if (voiceBusy || !navigator.onLine || !Store.ready()) return
+  if (voiceBusy || !navigator.onLine || !Store.ready() || !aiOn()) return
   const q = ((await IDB.get('voiceq')) as Rec[]) || []; VQ.n = q.length; emit(); if (!q.length) return
   voiceBusy = true
   try {

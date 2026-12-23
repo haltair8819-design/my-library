@@ -8,7 +8,7 @@ import { isWide } from './wide'
 
 export const TOP_VIEWS: View[] = ['library', 'notes', 'memo', 'together', 'graph', 'more']
 // 화면마다 아래 탭 어디에 불이 켜지는지
-export const TAB_OF: Partial<Record<View, View>> = { book: 'library', snips: 'library', note: 'notes', blist: 'more', stats: 'more', ai: 'more', settings: 'more', life: 'library', share: 'together', shared: 'together', req: 'more', pbook: 'together', plib: 'together' }
+export const TAB_OF: Partial<Record<View, View>> = { book: 'library', snips: 'library', note: 'notes', blist: 'more', stats: 'more', ai: 'more', settings: 'more', life: 'library', share: 'together', shared: 'together', pbook: 'together', plib: 'together' }
 const hDepth = () => (history.state && history.state.depth) || 0
 // 화면을 떠나기 전에 할 일 (예: 쓰던 글 저장) — 화면이 스스로 등록
 export const leaveHooks: Partial<Record<View, () => void>> = {}
@@ -79,7 +79,7 @@ export function initNav() {
     const tg = canShow.together()
     if (st.view === 'book' && st.id && book(st.id)) { S.bookId = st.id; show('book') }
     else if (st.view === 'blist' && S.blist) show('blist')
-    else if (['snips', 'settings', 'life', 'req', 'stats', 'ai', 'graph', 'notes', 'memo', 'more'].includes(st.view)) show(st.view)
+    else if (['snips', 'settings', 'life', 'stats', 'ai', 'graph', 'notes', 'memo', 'more'].includes(st.view)) show(st.view)
     else if (['share', 'shared', 'together', 'plib'].includes(st.view)) show(tg ? st.view : 'library')
     else if (st.view === 'pbook' && st.id) { S.pbookId = st.id; show(tg ? 'pbook' : 'library') }
     else if (st.view === 'note' && st.id && canShow.note(st.id)) { S.noteId = resolveId(st.id); show('note') }

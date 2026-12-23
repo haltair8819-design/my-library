@@ -1,4 +1,5 @@
 /* 글 쓰기 · 읽기 — 예전 renderNoteEditor (자동 저장 · 고친 내역 · [[링크]] · 필사 넣기 · AI 제안 · 복사 · PDF) */
+import { aiOn } from '../lib/ai'
 import { useEffect, useRef, useState } from 'react'
 import { S, emit, book, uniq, sText, pgLabel, hasPage, splitKw, isTemp, resolveId, type Rec } from '../lib/core'
 import { NOTE_STATES, noteOf, wordStats, plainText, queueNote, deleteNote, quoteBlock, relatedSnips, resolveLink, normT, notesLinkingHere, openNote } from '../lib/notes'
@@ -305,7 +306,7 @@ export function NoteView() {
       <div className={'ed-panel ' + (propsOpen ? '' : 'hidden')}>
         <div className="ed-row"><span className="ed-k">상태</span><div className="ed-v"><select className="field" id="ne-state" defaultValue={n['상태'] || '초안'} onChange={() => { changed(); saveNoteNow(false) }}>{NOTE_STATES.map(x => <option key={x}>{x}</option>)}</select></div></div>
         <div className="ed-row"><span className="ed-k">묶음</span><div className="ed-v"><input className="field" id="ne-group" list="ne-groups" defaultValue={n['묶음']} placeholder="예: 독서 에세이" onInput={changed} /></div></div>
-        <div className="ed-row col"><span className="ed-k"># 키워드 <button type="button" className="kw-ai" onClick={e => noteKw(e.currentTarget)}>AI 추천</button></span>
+        <div className="ed-row col"><span className="ed-k"># 키워드 {aiOn() && <button type="button" className="kw-ai" onClick={e => noteKw(e.currentTarget)}>AI 추천</button>}</span>
           <input className="field" id="ne-kw" defaultValue={n['키워드']} placeholder="예: 사랑, 자유" onInput={changed} /></div>
         <div className="ed-row"><span className="ed-k">발행 링크</span><div className="ed-v"><input className="field" id="ne-link" defaultValue={n['발행링크']} placeholder="브런치 · 블로그 주소" onInput={changed} /></div></div>
         <datalist id="ne-groups">{uniq<string>(S.notes.map((x: Rec) => x['묶음'])).map(g => <option key={g} value={g} />)}</datalist>
@@ -316,7 +317,7 @@ export function NoteView() {
         dangerouslySetInnerHTML={{ __html: renderMd(n['본문']) }} />}
       {!S.noteRead && <textarea ref={ref} className="ne-body ed-body" id="ne-body" placeholder={'쓰고 싶은 이야기를 적어 보세요.\n[[책 제목]]처럼 쓰면 책과 이어져요.'} defaultValue={n['본문']} onInput={() => { grow(); noteChanged() }} />}
       <div className="ne-count" id="ne-count" ref={el => { if (el && !el.textContent) el.textContent = countText(n) }} />
-      <div className="actions" style={{ marginTop: 0 }}><button className="btn grow" onClick={() => openNoteAI()}>✨ AI 제안</button><button className="btn grow" onClick={openRelated}>📚 연결된 필사</button></div>
+      <div className="actions" style={{ marginTop: 0 }}>{aiOn() && <button className="btn grow" onClick={() => openNoteAI()}>✨ AI 제안</button>}<button className="btn grow" onClick={openRelated}>📚 연결된 필사</button></div>
       {back.length > 0 && <div className="panel2"><h4>이 글을 언급한 글</h4>{back.map(x => <button className="mini" key={x.ID} onClick={() => openNote(x.ID)}><b>{x['제목'] || '제목 없음'}</b></button>)}</div>}
     </div>
     {!S.noteRead && <div className="ed-kb" style={{ bottom: kb }} onMouseDown={e => e.preventDefault()}>
@@ -326,9 +327,9 @@ export function NoteView() {
       <button type="button" className="ed-tb" onClick={() => mdWrap('- ', '')}><b>•</b>목록</button>
       <button type="button" className="ed-tb" onClick={openRelated}><b>📚</b>필사</button>
       <button type="button" className="ed-tb" onClick={() => modal(<LinkPicker />)}><b>[[ ]]</b>잇기</button>
-      <button type="button" className="ed-tb" onClick={() => openNoteAI('spell')}><b>✓</b>맞춤법</button>
+      {aiOn() && <button type="button" className="ed-tb" onClick={() => openNoteAI('spell')}><b>✓</b>맞춤법</button>}
       <button type="button" className="ed-tb" onClick={e => toggleDictate(e.currentTarget, 'ne-body')}><b>🎤</b>받아쓰기</button>
-      <button type="button" className="ed-tb" onClick={() => startRecording('note', recNoteDone)}><b>🎙</b>녹음</button>
+      {aiOn() && <button type="button" className="ed-tb" onClick={() => startRecording('note', recNoteDone)}><b>🎙</b>녹음</button>}
       <button type="button" className="ed-tb end" aria-label="키보드 내리기" onClick={() => (document.activeElement as HTMLElement | null)?.blur()}><IcDown /></button>
     </div>}
   </section>

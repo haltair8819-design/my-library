@@ -1,4 +1,5 @@
 /* 필사 · 내 생각 · 메모 입력 창 — 예전 openSnipForm (임시저장 · 맞춤법 · AI 제목/키워드 · 받아쓰기 · 붙여넣기) */
+import { aiOn } from '../lib/ai'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { S, LS, emit, book, snipsOf, sText, sMemo, uniq, uid, normKw, platOf, resolveId, pgLabel, MEMO_SEP, type Rec } from '../lib/core'
 import { lifeOf, LIFE, togetherOn, isShared, bookSnipShared, call, deleteSnip } from '../lib/book'
@@ -30,6 +31,7 @@ export function cleanShared(meta: Rec) {
 
 /* ----- AI 제목 ----- */
 export async function aiTitle(btn: HTMLButtonElement | null, auto?: boolean, raw?: string) {
+  if (!aiOn()) return
   const text = val('f-txt').trim()
   if (!text) { if (!auto) toast('내용을 먼저 입력해 주세요'); return }
   if (btn) { btn.disabled = true; btn.textContent = '짓는 중…' }
@@ -307,8 +309,8 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
     </div>}
     {menu && <div className="ed-menu" role="menu">
       <button type="button" onClick={() => { setMenu(false); pasteClip() }}>📋 붙여넣기</button>
-      <button type="button" onClick={() => { setMenu(false); startRecording('snip', recSnipDone) }}>🎙 읽어서 넣기</button>
-      <button type="button" disabled={spell?.busy} onClick={runSpell}>✓ 맞춤법</button>
+      {aiOn() && <button type="button" onClick={() => { setMenu(false); startRecording('snip', recSnipDone) }}>🎙 읽어서 넣기</button>}
+      {aiOn() && <button type="button" disabled={spell?.busy} onClick={runSpell}>✓ 맞춤법</button>}
       <button type="button" onClick={() => { setFs(nextEdFont()); setMenu(false) }}>Aa 글자 크기 ({fs})</button>
       {!inline && <button type="button" onClick={nextSnip}>＋ 저장하고 다음 문장</button>}
       <button type="button" className="danger" onClick={remove}>🗑 {s || saved.cls === 'ok' ? '삭제' : '쓰던 내용 지우기'}</button>
@@ -316,7 +318,7 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
     <div className="ed-page" style={{ paddingBottom: inline ? 14 : 90 + kb }}>
       <div id="draft-note">{draftNote && <div className="draft-note"><span>✎ {draftNote.label}에 쓰던 내용을 불러왔어요</span><button type="button" onClick={() => { fill(draftNote.orig); LS.del(SNIP_DRAFT_KEY); setDraftNote(null); toast(s ? '저장된 내용으로 되돌렸어요' : '임시저장을 지웠어요') }}>{s ? '원래대로' : '지우기'}</button></div>}</div>
       <div className="ed-types" id="seg">{['인용', '생각', '메모'].map(t => <button type="button" key={t} className={type === t ? 'on' : ''} onClick={() => setType(t)}>{typeName(t)}</button>)}</div>
-      <textarea className="ed-title" id="f-ttl" rows={1} defaultValue={s ? s['제목'] : ''} placeholder="제목 (비워 두면 AI가 붙여요)"
+      <textarea className="ed-title" id="f-ttl" rows={1} defaultValue={s ? s['제목'] : ''} placeholder={aiOn() ? '제목 (비워 두면 AI가 붙여요)' : '제목'}
         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); $('f-txt')?.focus() } }} />
       <div className="ed-props">
         <button type="button" className="ed-pill" onClick={() => openProps()}>📖 {b['제목'] || '책'}</button>
@@ -329,7 +331,7 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
         <div className="ed-row"><span className="ed-k">📄 {eb ? '위치' : '쪽수'}</span>
           <div className="ed-v inline"><input className="field" id="f-page" inputMode="decimal" placeholder={eb ? '45% 또는 쪽수' : '여러 쪽이면 36, 37'} defaultValue={s ? s['쪽수'] : (prefill?.page || '')} />
             <button type="button" className="btn pct-btn" title="%로 넣기" onClick={togglePct}>%</button></div></div>
-        <div className="ed-row col"><span className="ed-k"># 키워드 <button type="button" className="kw-ai" onClick={e => aiKeywords(e.currentTarget)}>AI 추천</button></span>
+        <div className="ed-row col"><span className="ed-k"># 키워드 {aiOn() && <button type="button" className="kw-ai" onClick={e => aiKeywords(e.currentTarget)}>AI 추천</button>}</span>
           <input className="field" id="f-kw" defaultValue={s ? s['키워드'] : ''} placeholder="쉼표로 구분 · 예: 자유, 사랑" />
           {kwSuggest.length > 0 && <div className="suggest">{kwSuggest.map(k => <button type="button" key={k} className="chip" onClick={() => addKw(k)}>#{k}</button>)}</div>}</div>
         {type !== '메모' && <div className="ed-row"><span className="ed-k">★ 인생</span>
@@ -360,7 +362,7 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
       <button type="button" className="ed-tb" onClick={() => openProps('f-kw')}><b>#</b>키워드</button>
       {type === '인용' && <button type="button" className="ed-tb" onClick={openMemo}><b>✎</b>메모</button>}
       <button type="button" className="ed-tb" onClick={e => toggleDictate(e.currentTarget, 'f-txt')}><b>🎤</b>음성</button>
-      <button type="button" className="ed-tb ai" data-ai-title onClick={e => aiTitle(e.currentTarget)}>AI 제목</button>
+      {aiOn() && <button type="button" className="ed-tb ai" data-ai-title onClick={e => aiTitle(e.currentTarget)}>AI 제목</button>}
       {!inline && <button type="button" className="ed-tb end" aria-label="키보드 내리기" onClick={() => (document.activeElement as HTMLElement | null)?.blur()}><IcDown /></button>}
     </div>
   </div>

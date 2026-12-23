@@ -1,4 +1,5 @@
 /* 책 · 필사 기록 바꾸기 (화면에 바로 반영 → 대기 목록으로 저장) — 예전 library-book.js · features.js · life.js */
+import { aiOn } from './ai'
 import { S, emit, book, snipsOf, isThought, uid, uniq, resolveId, snipPage, addDays, platOf, LS, splitKw, type Rec } from './core'
 import { logsOf, dailyOf, logText, snipOrderOf, snipOrderRow, localOrders, isOrderRow, ORDER_KEY } from './logs'
 import { queue, upsertLocal, patchBook, updateBook, saveCache } from './store/local'
@@ -230,6 +231,7 @@ export function guessCategory(info: Rec): Cat | null {
   return null
 }
 export async function aiCategory(info: Rec): Promise<Cat | null> {
+  if (!aiOn()) return null
   const bigs = uniq(S.books.map((b: Rec) => b['대분류'])), mids = uniq(S.books.map((b: Rec) => b['중분류'])), mine = uniq(S.books.map((b: Rec) => b['개인분류']))
   const q = `[분류 요청] 아래 책 한 권의 분류만 골라 줘. 내 기록이나 필사는 참고하지 말고, 이 책 자체가 어떤 책인지로 판단해.
 책: 제목 "${info['제목']}" / 저자 ${info['저자'] || '모름'}${info['옮긴이'] ? ' / 옮긴이 ' + info['옮긴이'] : ''}${info['출판사'] ? ' / 출판사 ' + info['출판사'] : ''}

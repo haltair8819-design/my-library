@@ -46,6 +46,7 @@ React + Vite 8 + TypeScript, Tailwind v4, Supabase, Vercel 자동 배포, PWA (v
 - 필사에 단 메모는 '내용' 끝에 "\n\n[메모] " 한 줄로 붙여 저장 (MEMO_SEP)
 - 독서 기록 = read_logs 표, 필사 순서 = snippet_orders 표. **앱 안에서는 예전처럼 '메모 줄' 모양**(종류 '독서기록' "2026-10-21 · p.120 (p.80부터)" / '필사순서' "순서@시각:ID,ID")으로 S.logs에 두고, lib/store/server.ts가 표 모양으로 바꿔요
 - 공개: data '공개' ↔ 표 shared (책은 기본 공개, 필사는 고른 것만, 메모 · 노트 · 할 일은 항상 나만)
+- AI는 ai_allow 표에 있는 사람만 (v3.4, 서버 함수가 막고 화면은 lib/ai.ts aiOn()으로 버튼 숨김). '업데이트 해줘요!' · 삼성노트 가져오기는 v3.4에서 뺌 (update_reqs 표는 남아 있음)
 - 같이 쓰기 표: partnerships · reactions · together_books · book_comments · update_reqs · profiles(settings에 목표 · 보여줄 것 설정 등) · push_subs · note_versions. 프로필 사진은 Storage 'avatars', 백업은 'backups'
 
 ## 구조
@@ -54,7 +55,7 @@ React + Vite 8 + TypeScript, Tailwind v4, Supabase, Vercel 자동 배포, PWA (v
   - 서버 일은 lib/store/server.ts의 Store.run(이름, …)만 (sync · saveBook · saveSnippet · saveMemo · saveNote …, AI · 책 검색 · 알림 · 백업은 Edge Function 'api'에 fn 이름으로)
   - 화면에 바로 반영하는 함수: lib/book.ts(필사 · 독서 기록 · 완독 · 분류), lib/memo.ts(메모 · 할 일 · 날짜 말 알아듣기), lib/notes.ts, lib/together.ts(짝꿍 데이터 S.tg)
 - 뒤로 가기: lib/nav.ts (탭은 안 쌓임 · 서재에서 뒤로 = 앱 닫힘 · 창이 열려 있으면 창만 닫힘). 화면 이동은 go(), 창은 lib/ui.ts modal()/closeModal(), 알림은 toast()
-- 화면 src/views: Library(서재) · Book(책 · 필사 목록 · 고르기 · 끌어서 순서) · SnipForm(필사 입력 · 임시저장 · 맞춤법 · AI 제목) · BookForms(책 추가/수정 · 바코드 · 별점 · 독서 기록 창) · Records(기록 탭 · 메모 · 할 일 · ＋메뉴 · 바로가기) · NoteEditor(글 쓰기) · Together(함께 · 짝꿍 서재 · 소식 · 프로필 사진 · 보여줄 것) · Graph(독서 연결망 · 키워드 정리, 계산은 lib/graph.ts) · Stats(통계 · 책 목록 · 독서 리포트) · AI · Life(인생 문장) · Settings(더보기 · 설정 · 알림 · 백업 · 내보내기 · 잠금 · 업데이트 내역) · Req(업데이트 해줘요!) · NoteImport(삼성노트 txt)
+- 화면 src/views: Library(서재) · Book(책 · 필사 목록 · 고르기 · 끌어서 순서) · SnipForm(필사 입력 · 임시저장 · 맞춤법 · AI 제목) · BookForms(책 추가/수정 · 바코드 · 별점 · 독서 기록 창) · Records(기록 탭 · 메모 · 할 일 · ＋메뉴 · 바로가기) · NoteEditor(글 쓰기) · Together(함께 · 짝꿍 서재 · 소식 · 프로필 사진 · 보여줄 것) · Graph(독서 연결망 · 키워드 정리, 계산은 lib/graph.ts) · Stats(통계 · 책 목록 · 독서 리포트) · AI · Life(인생 문장) · Settings(더보기 · 설정 · 알림 · 백업 · 내보내기 · 잠금 · 업데이트 내역)
 - 시작 순서: src/boot.tsx (로그인 → 폰 캐시로 바로 그리기 → 서버에서 바뀐 것만 받기 → 공유 받기 · 바로가기 · 알림으로 열기)
 - PWA: vite.config.ts (manifest · 공유 받기 share_target · 바로가기), 서비스 워커에 붙는 부분은 public/app-sw.js (폰 알림 · 공유받은 글 보관)
 - 서버: supabase/migrations/*.sql · supabase/functions/api/index.ts · .github/workflows (supabase.yml 자동 배포 · keepalive — main 기준이라 next에선 안 돎). 그대로 재사용

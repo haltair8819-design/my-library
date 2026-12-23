@@ -16,8 +16,7 @@ import { modal, closeModal, toast, errMsg } from '../lib/ui'
 import { $ } from '../lib/voice'
 import { Sub, Spin } from '../components/common'
 import { openMyProfile, openShareSettings } from './Together'
-import { openNoteImport } from './NoteImport'
-import { openReqView, reqRowSub } from './Req'
+import { aiOn } from '../lib/ai'
 import appCss from '../styles/app.css?inline'
 
 export function openSettings() { S.dz = null; if (S.view !== 'settings') go('settings'); else emit() }
@@ -28,7 +27,7 @@ export function MoreView() {
     <div className="view-head"><h1>더보기</h1><p>나의 서재 v{APP_VERSION}</p></div>
     <div className="more-list">
       <button onClick={() => go('stats')}><span className="mi">📊</span><b>독서 통계</b><span>완독 · 분류 · 달별 책 목록, 독서 리포트</span></button>
-      <button onClick={() => go('ai')}><span className="mi">✨</span><b>AI 비서</b><span>내 필사 · 글 · 메모를 근거로 답해요</span></button>
+      {aiOn() && <button onClick={() => go('ai')}><span className="mi">✨</span><b>AI 비서</b><span>내 필사 · 글 · 메모를 근거로 답해요</span></button>}
       <button onClick={openSettings}><span className="mi">⚙️</span><b>설정</b><span>목표 · 화면 · 알림 · 같이 쓰기 · 백업 · 잠금 · 계정</span></button>
     </div>
   </section>
@@ -301,7 +300,6 @@ export function SettingsView() {
     <div className="more-list" style={{ marginTop: 0 }}>
       <Row icon="🗄" title="자동 백업" sub="매주 일요일 · 최근 8주 보관 · 내려받기" onClick={() => modal(<Backups />)} />
       <Row icon="⬇️" title="전체 내보내기" sub="책 · 필사 · 글 · 메모를 마크다운 파일로" onClick={exportMarkdown} />
-      <Row icon="📥" title="노트 파일 가져오기" sub="삼성노트 txt를 필사로" onClick={openNoteImport} />
     </div>
     <div className="set-sec">보안</div>
     <div className="more-list" style={{ marginTop: 0 }}><Row icon="🔒" title="앱 잠금" sub={locked ? '켜짐 · 열 때 비밀번호' : '꺼짐 · 열 때 비밀번호를 물어요'} onClick={openLockSettings} /></div>
@@ -312,7 +310,6 @@ export function SettingsView() {
         <button className="btn" onClick={() => { if (S.outbox.length && !confirm(`아직 서버에 안 올라간 기록 ${S.outbox.length}개가 있어요. 그래도 비울까요?`)) return; resetLocal() }}>새로 불러오기</button></div></div>
     <div className="set-sec">정보</div>
     <div className="more-list" style={{ marginTop: 0 }}>
-      <Row icon="🙋" title="업데이트 해줘요!" sub={reqRowSub()} onClick={openReqView} />
       <Row icon="🗒" title="업데이트 내역" sub={'v' + APP_VERSION} onClick={openPatchNotes} />
       <Row icon="📤" title="공유 받기 점검" sub="공유 목록에 안 보일 때" onClick={() => modal(<ShareCheck />)} />
     </div>

@@ -11,7 +11,7 @@ export const LS = {
 }
 
 export type View = 'library' | 'book' | 'graph' | 'stats' | 'ai' | 'memo' | 'blist' | 'notes' | 'note' | 'more' | 'snips'
-  | 'together' | 'pbook' | 'plib' | 'settings' | 'life' | 'share' | 'shared' | 'req'
+  | 'together' | 'pbook' | 'plib' | 'settings' | 'life' | 'share' | 'shared'
 
 /* ===== 상태 ===== */
 export const S: Rec = {

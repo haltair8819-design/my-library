@@ -16,7 +16,6 @@ import { AIView } from './views/AI'
 import { LifeView } from './views/Life'
 import { TogetherView, PartnerLibView, PartnerBookView, ShareListView } from './views/Together'
 import { MoreView, SettingsView, LockScreen, openSettings } from './views/Settings'
-import { ReqView } from './views/Req'
 import { openSnipForm, PC_ED } from './views/SnipForm'
 import { openBookForm } from './views/BookForms'
 import { SyncBadge } from './components/SyncBadge'
@@ -93,7 +92,6 @@ function CurrentView() {
     case 'share': return <ShareListView />
     case 'more': return <MoreView />
     case 'settings': return <SettingsView />
-    case 'req': return <ReqView />
     default: return <LibraryView />
   }
 }

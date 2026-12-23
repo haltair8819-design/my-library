@@ -1,4 +1,5 @@
 /* 기록 탭 (v2.14): 노트(글) + 메모 + 할 일을 한 화면에 · 메모 고치기 · 빠른 입력 · ＋ 메뉴 */
+import { aiOn } from '../lib/ai'
 import { useEffect, useRef, useState } from 'react'
 import { S, emit, book, dayDiff, platOf, progressOf, uid, resolveId, sText, pgLabel, splitKw, type Rec } from '../lib/core'
 import { logsOf, dailyOf } from '../lib/logs'
@@ -163,7 +164,7 @@ export function openNewRecord() {
       <button onClick={() => { closeModal(); newNote() }}><i>📝</i><b>글쓰기</b><span>생각, 독서 기록, 글감, 초안</span></button>
       <button onClick={() => openQuickSheet('할일')}><i>☑</i><b>할 일</b><span>일정, 해야 할 일, 완료 체크</span></button>
       <button className="wide" onClick={() => openQuickSheet('')}><i>✍</i><b>빠른 메모</b><span>떠오른 생각을 입력하고 바로 저장</span></button>
-      <button className="wide" onClick={() => { closeModal(); startRecording('memo') }}><i>🎙</i><b>음성 메모</b><span>말하면 메모 · 할 일로 정리</span></button>
+      {aiOn() && <button className="wide" onClick={() => { closeModal(); startRecording('memo') }}><i>🎙</i><b>음성 메모</b><span>말하면 메모 · 할 일로 정리</span></button>}
     </div>
     <div className="actions"><button className="btn grow" onClick={closeModal}>닫기</button></div></>)
 }
@@ -190,7 +191,7 @@ export function QuickBox({ id, force, after }: { id: string; force: string; afte
     <div className="qbar"><button className={'qtype ' + (p.type === '할일' ? 'todo-on' : '')} type="button" onClick={() => { setManual(p.type === '할일' ? '메모' : '할일'); ta.current?.focus() }}>{p.type === '할일' ? '☑ 할 일' : '✎ 메모'}</button>
       <span className="qdue">{p.type === '할일' && p.due ? dueLabel(p.due, p.time) : ''}</span>
       <span className="vbtns"><button type="button" className="vbtn" title="받아쓰기" aria-label="받아쓰기" onClick={e => toggleDictate(e.currentTarget, id)}>🎤</button>
-        <button type="button" className="vbtn" title="녹음 후 정리" aria-label="녹음 후 정리" onClick={() => startRecording('memo')}>🎙</button></span>
+        {aiOn() && <button type="button" className="vbtn" title="녹음 후 정리" aria-label="녹음 후 정리" onClick={() => startRecording('memo')}>🎙</button>}</span>
       <button className="btn primary" type="button" disabled={!v.trim()} onClick={save}>저장</button></div></div>
 }
 export function openQuickSheet(force: string) {
@@ -256,7 +257,7 @@ export function openQuickMenu() {
     <div className="qmenu">
       <button onClick={openQuickRead}><b>📖 여기까지 읽었어요</b><span>읽는 중인 책에 쪽수 기록</span></button>
       <button onClick={() => openQuickSheet('')}><b>✎ 메모</b><span>떠오른 생각을 바로</span></button>
-      <button onClick={() => { closeModal(); startRecording('memo') }}><b>🎙 음성 메모</b><span>말하면 메모 · 할 일로 정리</span></button>
+      {aiOn() && <button onClick={() => { closeModal(); startRecording('memo') }}><b>🎙 음성 메모</b><span>말하면 메모 · 할 일로 정리</span></button>}
       <button onClick={() => { closeModal(); newNote() }}><b>✍ 새 글</b><span>나만의 노트에 쓰기</span></button>
       <button onClick={() => openQuickSheet('할일')}><b>☑ 할 일</b><span>"금요일까지 반납"처럼 날짜도</span></button>
       <button onClick={quickSnip}><b>❝ 필사 쓰기</b><span>책을 고르고 문장 적기</span></button>
