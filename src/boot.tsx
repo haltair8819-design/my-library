@@ -18,7 +18,7 @@ import { openSnipForm, cleanShared } from './views/SnipForm'
 import { openBookPicker, takeQuick } from './views/Records'
 import { openPatchNotes } from './views/Settings'
 import { aiLoad } from './lib/ai'
-import { memberInit, isNewMember, onboardSeen } from './lib/member'
+import { memberInit, isNewMember, onboardSeen, driveLoad } from './lib/member'
 import { openOnboarding } from './views/Welcome'
 
 canShow.together = togetherOn
@@ -103,6 +103,7 @@ function afterLoad() {
   if (isNewMember() && !onboardSeen() && !S.books.length && !S.shared) setTimeout(openOnboarding, 400)
   if (togetherOn()) tgRefresh(true)
   aiLoad()
+  setTimeout(driveLoad, 1500)
   pushRefreshLater()
 }
 export async function boot() {

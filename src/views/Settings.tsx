@@ -6,8 +6,8 @@ import { sb, sbUid, sbSession } from '../lib/supabase'
 import { sbq, sbFn, Store } from '../lib/store/server'
 import { saveCache, resetLocal, IDB, CACHE_KEY, OUTBOX_KEY } from '../lib/store/local'
 import { togetherOn, extrasOn, call } from '../lib/book'
-import { openOnboarding, openInstallGuide, openDeleteAccount, DriveBackupBox } from './Welcome'
-import { driveLast } from '../lib/member'
+import { openOnboarding, openInstallGuide, openDeleteAccount, openDriveBox } from './Welcome'
+import { driveSt, fmtWhen } from '../lib/member'
 import { tgSaveOpt } from '../lib/together'
 import { pushSupported, pushPrefs, setPushPrefs, pushSub, pushSave, pushOn, pushOff } from '../lib/push'
 import { THEMES, ACCENTS, MODES, curTheme, curAccent, curMode, accentVars, saveDesign } from '../lib/theme'
@@ -257,6 +257,12 @@ export async function sbLogout() {
 }
 
 /* ===== 설정 화면 ===== */
+function driveSub() {
+  const st = driveSt()
+  if (!st || !st.connected) return '꺼짐 · 눌러서 연결하기'
+  const on = st.auto ? (st.freq === 'day' ? '켜짐 · 매일' : '켜짐 · 매주') : '자동 꺼짐'
+  return st.last_err ? `⚠ 마지막 백업 실패 · ${on}` : `${on} · 마지막 ${st.last_at ? fmtWhen(st.last_at) : '아직 없음'}`
+}
 export function SettingsView() {
   const st = S.settings || {}, locked = !!LS.get('pin_hash')
   const goalRef = useRef<HTMLInputElement>(null)
@@ -279,7 +285,7 @@ export function SettingsView() {
       <div className="actions" style={{ marginTop: 8 }}><button className="btn" onClick={openMyProfile}>내 프로필</button><button className="btn" onClick={openShareSettings}>보여줄 것 설정</button><button className="btn" onClick={() => go('together')}>함께 탭으로</button></div></div>
     <div className="set-sec">기록 관리</div>
     <div className="more-list" style={{ marginTop: 0 }}>
-      <Row icon="☁️" title="구글 드라이브 백업" sub={driveLast() ? '마지막 ' + driveLast().slice(0, 10).replace(/-/g, '.') + ' · 내 드라이브에 파일로' : '내 드라이브에 파일로 · 7일마다 알려 줘요'} onClick={() => modal(<DriveBackupBox />)} />
+      <Row icon="☁️" title="구글 드라이브 자동 백업" sub={driveSub()} onClick={openDriveBox} />
       <Row icon="🗄" title="자동 백업" sub="매주 일요일 · 최근 8주 보관 · 내려받기" onClick={() => modal(<Backups />)} />
       <Row icon="⬇️" title="전체 내보내기" sub="책 · 필사 · 글 · 메모를 마크다운 파일로" onClick={exportMarkdown} />
     </div>

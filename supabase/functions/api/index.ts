@@ -1,9 +1,10 @@
 // 나의 서재 — 서버 기능 (Supabase Edge Function)
 // 예전 Apps Script의 AI · 책 검색을 옮긴 것. 로그인한 사람의 기록만 읽어요 (행 보안 그대로).
-// 비밀값 (Supabase → Edge Functions → Secrets): GEMINI_API_KEY, KAKAO_REST_KEY, (선택) NL_CERT_KEY, GEMINI_MODEL
+// 비밀값 (Supabase → Edge Functions → Secrets): GEMINI_API_KEY, KAKAO_REST_KEY, (선택) NL_CERT_KEY, GEMINI_MODEL, GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET(드라이브 백업)
 // 폰 알림 키(VAPID)는 처음 쓸 때 서버가 스스로 만들어 private.kv에 보관해요. 예약 작업은 x-cron 암호(private.kv)로 확인
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import webpush from 'npm:web-push@3.6.7';
+import { driveBackupFor, driveStatus, driveConnect, driveSet, driveDisconnect, driveCron } from './drive.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -636,6 +637,7 @@ const CRON_FNS: Record<string, (admin: any, ...a: any[]) => Promise<unknown>> = 
     }
     return { day, users: Object.keys(by).length, sent };
   },
+  driveCron: async (admin: any) => driveCron(admin),
   cronBackup: async (admin: any) => {
     const { data: users } = await admin.from('profiles').select('user_id');
     const res: Row[] = [];
@@ -649,5 +651,11 @@ const FNS: Record<string, (ctx: Ctx, ...a: any[]) => Promise<unknown>> = {
   ping: async () => ({ ok: true }),
   askAssistant, suggestKeywords, autoKeywords, suggestTitle,   // scanPage(사진 필사)는 v2.15에서 뺐어요 (AI 사용량)
   noteAssist, transcribeAudio, bookSearch, bookDetail,
-  pushKey, pushTest, notify, backupNow, deleteAccount
+  pushKey, pushTest, notify, backupNow, deleteAccount,
+  // 구글 드라이브 자동 백업 (v3.5.4)
+  driveStatus: (ctx: Ctx) => driveStatus(adminClient(), ctx.uid),
+  driveConnect: (ctx: Ctx, code: string) => driveConnect(adminClient(), ctx.uid, code),
+  driveSet: (ctx: Ctx, opt: Row) => driveSet(adminClient(), ctx.uid, opt || {}),
+  driveDisconnect: (ctx: Ctx) => driveDisconnect(adminClient(), ctx.uid),
+  driveBackupNow: (ctx: Ctx) => driveBackupFor(adminClient(), ctx.uid)
 };
