@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { S, emit, book, snipsOf, platOf, PLATS, uniq, addDays, WD, dateOf, type Rec } from '../lib/core'
 import { logsOf, parseLog, dailyOf } from '../lib/logs'
 import { aiOn } from '../lib/ai'
-import { call, extrasOn, guessCategory, aiCategory, classifyBook, ensureOneDayLog, saveLog, deleteLog, parsePageInput, type Cat } from '../lib/book'
+import { call, guessCategory, aiCategory, classifyBook, ensureOneDayLog, saveLog, deleteLog, parsePageInput, type Cat } from '../lib/book'
 import { patchBook, updateBook } from '../lib/store/local'
 import { go } from '../lib/nav'
 import { modal, closeModal, toast, errMsg } from '../lib/ui'
@@ -177,7 +177,7 @@ function BookForm({ id }: { id: string | null }) {
     <div className="row">{f['대분류']}{f['중분류']}</div>
     <div className="row">{f['개인분류']}{f['상태']}</div>
     <div className="row">{f['시작일']}{f['완독일']}</div>
-    <div className="row" style={extrasOn() ? undefined : { display: 'none' }}>{f['수령일']}{f['반납일']}</div>
+    <div className="row">{f['수령일']}{f['반납일']}</div>
     <div className="row">{f['별점']}</div>
     {f['한줄평']}
     {f['표지URL']}{f['ISBN']}

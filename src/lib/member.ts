@@ -10,7 +10,7 @@ export function isNewMember() {
   const u = (sbSession() || { user: {} as Rec }).user as Rec
   return !!u.created_at && String(u.created_at) >= MEMBER_FROM
 }
-/** 처음 한 번: '함께' 탭 · 할 일 · 도서관 기능을 꺼 둔 채로 시작 (설정에서 켤 수 있어요) */
+/** 처음 한 번: '함께' 탭 · 할 일 기능을 꺼 둔 채로 시작 (설정에서 켤 수 있어요) */
 export function memberInit() {
   if (!isNewMember() || (S.settings || {}).member_v) return false
   const opt = { together: false, extras: false, member_v: 1 }

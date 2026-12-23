@@ -1,7 +1,7 @@
 /* 서재 화면 — 예전 library-book.js renderLibrary · features.js libraryTopHtml */
 import { S, emit, FILTERS, FILTER_LABEL, PLATS, platOf, snipsOf, isThought, sText, pgLabel, hasPage, dayDiff, period, progressOf, addDays, splitKw, book, type Rec } from '../lib/core'
 import { readLogs, dailyAll, readStreak } from '../lib/logs'
-import { lifeOf, searchSnips, extrasOn } from '../lib/book'
+import { lifeOf, searchSnips } from '../lib/book'
 import { go } from '../lib/nav'
 import { Spine, DueBadge, PickBadge, Highlight } from '../components/common'
 import { SyncBadge } from '../components/SyncBadge'
@@ -42,7 +42,6 @@ export function ReadStrip() {
     <div>{t ? <>오늘 <b>{t.n}쪽</b> 읽었어요</> : '오늘은 아직 기록이 없어요'}{st >= 2 ? ` · 🔥 ${st}일 연속` : ''}</div><span>이번 주 {week.toLocaleString()}쪽 ›</span></div>
 }
 export function DueList({ field, icon, label }: { field: string; icon: string; label: string }) {
-  if (!extrasOn()) return null
   const list = S.books.filter((b: Rec) => { const d = dayDiff(b[field]); return d !== null && d <= 3 }).sort((a: Rec, b: Rec) => (dayDiff(a[field]) as number) - (dayDiff(b[field]) as number))
   if (!list.length) return null
   return <div className="due">{icon} {label}: {list.map((b: Rec, i: number) => { const d = dayDiff(b[field]) as number; return <span key={b.ID}>{i ? ', ' : ''}<a onClick={() => go('book', b.ID)}>{b['제목']}</a> ({d < 0 ? -d + '일 지남' : d === 0 ? '오늘' : 'D-' + d})</span> })}</div>

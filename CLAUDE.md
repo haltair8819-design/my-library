@@ -60,4 +60,4 @@ React + Vite 8 + TypeScript, Tailwind v4, Supabase, Vercel 자동 배포, PWA (v
 - PWA: vite.config.ts (manifest · 공유 받기 share_target · 바로가기), 서비스 워커에 붙는 부분은 public/app-sw.js (폰 알림 · 공유받은 글 보관)
 - 서버: supabase/migrations/*.sql · supabase/functions/api/index.ts · .github/workflows (supabase.yml 자동 배포 · keepalive — main 기준이라 next에선 안 돎). 그대로 재사용
 - 환경변수(화면 노출 가능): VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_GOOGLE_CLIENT_ID(드라이브 백업)
-- 모임원 맞이(v3.5, lib/member.ts · views/Welcome.tsx): 2026-12-23 이후 가입자는 settings together · extras(할 일 · 도서관)=false로 시작, 첫 안내 3장, 드라이브 백업(drive.file, 누를 때 저장 · 7일마다 서재 위 카드), 탈퇴(서버 함수 deleteAccount → auth 사용자 삭제, 표는 cascade)
+- 모임원 맞이(v3.5, lib/member.ts · views/Welcome.tsx): 2026-12-23 이후 가입자는 settings together · extras(할 일)=false로 시작 (도서관 수령 · 반납은 모두에게 보임, v3.5.1), 첫 안내 3장, 드라이브 백업(drive.file, 누를 때 저장 · 7일마다 서재 위 카드), 탈퇴(서버 함수 deleteAccount → auth 사용자 삭제, 표는 cascade)

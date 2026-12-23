@@ -111,7 +111,7 @@ function NotifyPanel() {
         <li>목록에 ‘나의 서재’ 알림이 없으면 <b>설정 → 애플리케이션 → Chrome → 알림</b>도 켜져 있는지 봐요 (앱이 크롬으로 열려서요)</li><li>앱으로 돌아와서 위 스위치를 다시 켜요</li></ol></>
       : errT ? `⚠ ${errT}` : on ? '알림이 오는 기기예요. 알림은 이 기기 한 곳에만 와요 (다른 기기 · 옛 앱은 정리돼요).' : '켜면 폰이 알림 허용을 물어봐요. 알림은 마지막으로 켠 기기 한 곳에만 와요.'}</div>
     <div className={on ? '' : 'dim'}>
-      {extrasOn() && <label className="tg-check"><input type="checkbox" checked={!!p.due} disabled={!on} onChange={e => pref('due', e.target.checked)} /> 📚 반납일 알림 <span className="small">전날 저녁 8시 · 당일 아침 8시</span></label>}
+      <label className="tg-check"><input type="checkbox" checked={!!p.due} disabled={!on} onChange={e => pref('due', e.target.checked)} /> 📚 반납일 알림 <span className="small">전날 저녁 8시 · 당일 아침 8시</span></label>
       <label className="tg-check"><input type="checkbox" checked={!!p.together} disabled={!on} onChange={e => pref('together', e.target.checked)} /> 💬 짝꿍 소식 <span className="small">내 문장에 ♡ · 한마디, 같이 읽을 책</span></label>
       {on && <div className="actions" style={{ marginTop: 10 }}><button className="btn grow" onClick={e => test(e.currentTarget)}>테스트 알림 보내기</button></div>}
     </div>
@@ -292,7 +292,7 @@ export function SettingsView() {
     <div className="set-sec">독서</div>
     <div className="panel2"><h4>{S.today.slice(0, 4)}년 독서 목표 (권)</h4>
       <div className="inline"><input ref={goalRef} className="field" id="set-goal" inputMode="numeric" defaultValue={st.goal} key={'g' + st.goal} placeholder="예: 60" style={{ maxWidth: 140 }} /><button className="btn primary" onClick={saveGoal}>저장</button></div></div>
-    <div className="panel2" style={{ marginTop: 10 }}><label className="tg-check" style={{ marginTop: 0 }}><input type="checkbox" checked={extrasOn()} onChange={e => tgSaveOpt('extras', e.target.checked)} /> 할 일 · 도서관 기능 쓰기 <span className="small">할 일 목록, 도서관 수령일 · 반납일과 알림</span></label></div>
+    <div className="panel2" style={{ marginTop: 10 }}><label className="tg-check" style={{ marginTop: 0 }}><input type="checkbox" checked={extrasOn()} onChange={e => tgSaveOpt('extras', e.target.checked)} /> 할 일 기능 쓰기 <span className="small">기록 탭의 할 일 목록 · 마감일</span></label></div>
     <div className="set-sec">화면</div>
     <DesignPanel />
     <div className="set-sec">알림</div><NotifyPanel />
