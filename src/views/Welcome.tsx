@@ -63,14 +63,14 @@ export function DriveCard() {
   const last = driveLast()
   return <div className="panel2" style={{ marginTop: 10 }}>
     <h4>☁️ 내 구글 드라이브에 백업할 때예요</h4>
-    <div className="small" style={{ lineHeight: 1.6 }}>{last ? `마지막 백업 ${last.slice(0, 10).replace(/-/g, '.')} · ` : ''}책 · 필사 · 노트 · 메모를 파일 하나로 내 드라이브에 저장해요. 앱이 만든 파일만 다뤄요.</div>
+    <div className="small" style={{ lineHeight: 1.6 }}>{last ? `마지막 백업 ${last.slice(0, 10).replace(/-/g, '.')} · ` : ''}책 · 필사 · 노트 · 메모를 파일과 구글 시트로 내 드라이브에 저장해요. 앱이 만든 파일만 다뤄요.</div>
     <div className="actions" style={{ marginTop: 8 }}><button className="btn" onClick={driveSnooze}>다음에</button>
       <button className="btn primary grow" onClick={e => runDriveBackup(e.currentTarget)}>드라이브에 저장</button></div></div>
 }
 export function DriveBackupBox() {
   const last = driveLast()
   return <><h3>구글 드라이브 백업</h3>
-    <div className="small" style={{ lineHeight: 1.7 }}>책 · 필사 · 노트 · 메모 · 독서 기록 전체를 파일 하나(.json)로 <b>내 구글 드라이브</b>에 저장해요. 7일이 지나면 서재 위에 알려 드려요.<br />
+    <div className="small" style={{ lineHeight: 1.7 }}>책 · 필사 · 노트 · 메모 · 독서 기록 전체를 <b>내 구글 드라이브</b>에 저장해요. 다시 불러올 수 있는 파일(.json)과, 바로 열어 보는 <b>구글 시트</b>(책 · 필사 · 독서 기록 · 노트 · 메모 탭)를 같이 만들어요. 7일이 지나면 서재 위에 알려 드려요.<br />
       앱이 만든 파일만 볼 수 있는 권한이라, 드라이브의 다른 파일은 보지 않아요.</div>
     <div className="small" style={{ marginTop: 8 }}>{last ? '마지막 백업: ' + last.slice(0, 16).replace('T', ' ') : '아직 드라이브에 백업한 적이 없어요'}</div>
     {!driveReady() && <div className="notice" style={{ marginTop: 10 }}>드라이브 백업을 준비하는 중이에요. 곧 쓸 수 있어요.</div>}

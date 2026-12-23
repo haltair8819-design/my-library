@@ -3,6 +3,7 @@ import { S, LS, emit, type Rec } from './core'
 import { sbSession, sbUid } from './supabase'
 import { Store, sbFn } from './store/server'
 import { saveCache } from './store/local'
+import { backupSheet } from './sheet'
 
 // 이 날 이후에 가입한 사람은 '모임원 기본 화면'으로 시작해요 (그 전 사람 화면은 그대로)
 const MEMBER_FROM = '2026-12-23T00:00:00Z'
@@ -73,10 +74,17 @@ export async function driveBackup() {
   fd.append('file', new Blob([backupJson()], { type: 'application/json' }))
   const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd })
   if (!res.ok) throw new Error('드라이브에 저장하지 못했어요 (' + res.status + ')')
+  // 같은 내용을 구글 시트로도 (책 · 필사 · 독서 기록 · 노트 · 메모 탭) — v3.5.3
+  const sm = { name: `나의서재-백업-${day}`, mimeType: 'application/vnd.google-apps.spreadsheet', description: meta.description }
+  const fd2 = new FormData()
+  fd2.append('metadata', new Blob([JSON.stringify(sm)], { type: 'application/json' }))
+  fd2.append('file', backupSheet())
+  const res2 = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd2 })
+  if (!res2.ok) throw new Error('파일은 저장했지만 스프레드시트를 만들지 못했어요 (' + res2.status + ')')
   const at = new Date().toISOString(); LS.set(DRIVE_AT, at); LS.del(DRIVE_SNOOZE)
   S.settings = Object.assign({}, S.settings, { driveAt: at }); emit()
   Store.run('saveSettings', { driveAt: at }).then((r: Rec) => { if (r) S.settings = r; saveCache(); emit() }).catch(() => { /* 이 기기엔 남아 있어요 */ })
-  return meta.name
+  return meta.name + ' · 스프레드시트'
 }
 
 /* ----- 탈퇴 ----- */
