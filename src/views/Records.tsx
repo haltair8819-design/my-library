@@ -5,7 +5,7 @@ import { S, emit, book, dayDiff, platOf, progressOf, uid, resolveId, sText, pgLa
 import { logsOf, dailyOf } from '../lib/logs'
 import { isDone, dueLabel, parseQuick, addMemo, patchMemo, deleteMemo, toggleTodo, pickBooks } from '../lib/memo'
 import { NOTE_STATES, noteOf, wordStats, plainText, queueNote, writingSeed, newNote, openNote, deleteNote } from '../lib/notes'
-import { readHere } from '../lib/book'
+import { readHere, extrasOn } from '../lib/book'
 import { queue } from '../lib/store/local'
 import { go } from '../lib/nav'
 import { modal, closeModal, toast } from '../lib/ui'
@@ -134,7 +134,7 @@ export function RecordsView() {
       {done.length > 0 && <><button className="btn tg-more" onClick={() => { S.recDoneOpen = !S.recDoneOpen; emit() }}>{S.recDoneOpen ? '끝낸 일 접기' : `끝낸 일 ${done.length}개 보기`}</button>{S.recDoneOpen && <div className="todo-list">{done.slice(0, 100).map(m => <TodoRow key={m.ID} m={m} />)}</div>}</>}</>
   } else {
     // 전체: 남은 할 일을 위에 조금, 그 아래 생각 · 글을 최근 순으로
-    const todos = f === '전체' ? list.filter(x => x.type === 'todo' && !x.done) : []
+    const todos = f === '전체' && extrasOn() ? list.filter(x => x.type === 'todo' && !x.done) : []
     const rest = list.filter(x => x.type !== 'todo').sort((a, b) => b.t - a.t)
     const top = todos.map(x => x.o).sort((a, b) => String(a['마감일'] || '9999').localeCompare(String(b['마감일'] || '9999'))).slice(0, 3)
     shown = [...top.map(m => 'm:' + m.ID), ...rest.slice(0, S.recLimit).map(x => x.k)]
@@ -143,10 +143,10 @@ export function RecordsView() {
         : (todos.length ? null : <div className="empty">{S.recQ.trim() || f !== '전체' ? '찾는 기록이 없어요' : '아직 기록이 없어요. ✍ 새 기록으로 시작해 보세요.'}</div>)}</>
   }
   return <section id="v-notes">
-    <div className="view-head ai-head"><div><h1>기록</h1><p>생각과 글, 해야 할 일을 모아 두는 곳{todosLeft ? ` · 할 일 ${todosLeft}개 남음` : ''}</p></div>
+    <div className="view-head ai-head"><div><h1>기록</h1><p>{extrasOn() ? '생각과 글, 해야 할 일을 모아 두는 곳' : '생각과 글을 모아 두는 곳'}{todosLeft ? ` · 할 일 ${todosLeft}개 남음` : ''}</p></div>
       <button className="btn primary" style={{ whiteSpace: 'nowrap' }} onClick={openNewRecord}>✍ 새 기록</button></div>
     <input className="field" id="rec-q" type="search" placeholder="제목 · 내용 · #키워드 찾기" value={S.recQ} style={{ margin: '10px 0 8px' }} autoComplete="off" onChange={e => { S.recQ = e.target.value; S.recLimit = 40; emit() }} />
-    <div className="chips" id="rec-f">{REC_FILTERS.map(x => <button key={x} className={'chip ' + (S.recF === x ? 'on' : '')} onClick={() => { S.recF = x; S.recLimit = 40; emit() }}>{x}</button>)}</div>
+    <div className="chips" id="rec-f">{REC_FILTERS.filter(x => x !== '할 일' || extrasOn()).map(x => <button key={x} className={'chip ' + (S.recF === x ? 'on' : '')} onClick={() => { S.recF = x; S.recLimit = 40; emit() }}>{x}</button>)}</div>
     <div id="voiceq">{VQ.n > 0 && <div className="notice">🎙 정리를 기다리는 녹음 {VQ.n}개 · 인터넷이 연결되면 메모로 정리돼요</div>}</div>
     {seed && <div className={'seed ' + (S.recQ.trim() || S.recSel || f !== '전체' ? 'hidden' : '')} id="seed-box"><div className="lb"><span>떠오르는 글감</span><button onClick={() => { S.seedRand = Math.random(); emit() }}>다른 글감 ↻</button></div>
       <div className="tx tap" onClick={() => openSnipInBook(seed.ID)}>{sText(seed).slice(0, 220)}{sText(seed).length > 220 ? '…' : ''}</div>
@@ -162,7 +162,7 @@ export function openNewRecord() {
   modal(<><h3>새 기록 만들기</h3>
     <div className="rec-new">
       <button onClick={() => { closeModal(); newNote() }}><i>📝</i><b>글쓰기</b><span>생각, 독서 기록, 글감, 초안</span></button>
-      <button onClick={() => openQuickSheet('할일')}><i>☑</i><b>할 일</b><span>일정, 해야 할 일, 완료 체크</span></button>
+      {extrasOn() && <button onClick={() => openQuickSheet('할일')}><i>☑</i><b>할 일</b><span>일정, 해야 할 일, 완료 체크</span></button>}
       <button className="wide" onClick={() => openQuickSheet('')}><i>✍</i><b>빠른 메모</b><span>떠오른 생각을 입력하고 바로 저장</span></button>
       {aiOn() && <button className="wide" onClick={() => { closeModal(); startRecording('memo') }}><i>🎙</i><b>음성 메모</b><span>말하면 메모 · 할 일로 정리</span></button>}
     </div>
@@ -174,11 +174,11 @@ export function QuickBox({ id, force, after }: { id: string; force: string; afte
   const ta = useRef<HTMLTextAreaElement>(null)
   const [manual, setManual] = useState(force)
   const [v, setV] = useState('')
-  const p = parseQuick(v, manual)
+  const ex = extrasOn(), p = parseQuick(v, ex ? manual : '메모')
   useEffect(() => { const t = ta.current; if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight) + 'px' })
   const save = () => {
     if (!v.trim()) return
-    const q = parseQuick(v, manual)
+    const q = parseQuick(v, ex ? manual : '메모')
     addMemo({ '종류': q.type, '내용': q.text, '마감일': q.type === '할일' ? q.due : '', '마감시간': q.type === '할일' ? q.time : '' })
     setV(''); setManual(force)
     toast(q.type === '할일' ? '할 일에 넣었어요' : '메모했어요')
@@ -186,9 +186,9 @@ export function QuickBox({ id, force, after }: { id: string; force: string; afte
     setTimeout(() => ta.current?.focus(), 30)
   }
   return <div className="quick" id={id + '-box'}>
-    <textarea ref={ta} id={id} rows={1} value={v} placeholder={force === '할일' ? '해야 할 일 (예: 금요일까지 책 반납)' : '메모나 할 일 (예: 내일 3시 치과, - 책 반납하기)'}
+    <textarea ref={ta} id={id} rows={1} value={v} placeholder={force === '할일' ? '해야 할 일 (예: 금요일까지 책 반납)' : ex ? '메모나 할 일 (예: 내일 3시 치과, - 책 반납하기)' : '떠오른 생각을 적어 보세요'}
       onChange={e => setV(e.target.value)} onInput={e => setV((e.target as HTMLTextAreaElement).value)} onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save() } }} />
-    <div className="qbar"><button className={'qtype ' + (p.type === '할일' ? 'todo-on' : '')} type="button" onClick={() => { setManual(p.type === '할일' ? '메모' : '할일'); ta.current?.focus() }}>{p.type === '할일' ? '☑ 할 일' : '✎ 메모'}</button>
+    <div className="qbar">{ex && <button className={'qtype ' + (p.type === '할일' ? 'todo-on' : '')} type="button" onClick={() => { setManual(p.type === '할일' ? '메모' : '할일'); ta.current?.focus() }}>{p.type === '할일' ? '☑ 할 일' : '✎ 메모'}</button>}
       <span className="qdue">{p.type === '할일' && p.due ? dueLabel(p.due, p.time) : ''}</span>
       <span className="vbtns"><button type="button" className="vbtn" title="받아쓰기" aria-label="받아쓰기" onClick={e => toggleDictate(e.currentTarget, id)}>🎤</button>
         {aiOn() && <button type="button" className="vbtn" title="녹음 후 정리" aria-label="녹음 후 정리" onClick={() => startRecording('memo')}>🎙</button>}</span>
@@ -259,7 +259,7 @@ export function openQuickMenu() {
       <button onClick={() => openQuickSheet('')}><b>✎ 메모</b><span>떠오른 생각을 바로</span></button>
       {aiOn() && <button onClick={() => { closeModal(); startRecording('memo') }}><b>🎙 음성 메모</b><span>말하면 메모 · 할 일로 정리</span></button>}
       <button onClick={() => { closeModal(); newNote() }}><b>✍ 새 글</b><span>나만의 노트에 쓰기</span></button>
-      <button onClick={() => openQuickSheet('할일')}><b>☑ 할 일</b><span>"금요일까지 반납"처럼 날짜도</span></button>
+      {extrasOn() && <button onClick={() => openQuickSheet('할일')}><b>☑ 할 일</b><span>"금요일까지 반납"처럼 날짜도</span></button>}
       <button onClick={quickSnip}><b>❝ 필사 쓰기</b><span>책을 고르고 문장 적기</span></button>
       <button onClick={() => { closeModal(); openBookForm(null) }}><b>📚 책 추가</b><span>새 책 등록</span></button>
     </div>

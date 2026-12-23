@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { S, LS, emit, book, spineColor, isThought, sText, sMemo, platOf, pgLabel, hasPage, dayDiff, pickText, progressOf, splitKw, starText, resolveId, KIND_LABEL, type Rec } from '../lib/core'
 import { logsOf, dailyOf } from '../lib/logs'
-import { orderedSnips, snipView, saveSnipOrder, resetOrder, lifeOf, LIFE, togetherOn, isShared, bookShared, bookSnipShared, togglePlat, finishBook, readHere, patchSnip, deleteSnip } from '../lib/book'
+import { orderedSnips, snipView, saveSnipOrder, resetOrder, lifeOf, LIFE, togetherOn, extrasOn, isShared, bookShared, bookSnipShared, togglePlat, finishBook, readHere, patchSnip, deleteSnip } from '../lib/book'
 import { patchBook } from '../lib/store/local'
 import { tgHasPartner, tgName, setSnipShared } from '../lib/together'
 import { go, bookBack, goBack } from '../lib/nav'
@@ -61,7 +61,7 @@ function BookExtras({ b }: { b: Rec }) {
       {logs.length ? <ReadLog b={b} /> : <div className="small">읽은 날과 쪽수를 남기면 매일 읽은 양 · 통계에 들어가요.</div>}
       <button className="more-btn" onClick={() => openLogAdd(b.ID)}>＋ 날짜별 기록 추가</button></div>)
   }
-  if (b['수령일'] || (b['상태'] !== '완독' && !b['반납일'] && (b['상태'] === '읽을예정' || /도서관|대출|대여|예약/.test(String(b['경로'] || ''))))) {
+  if (extrasOn() && (b['수령일'] || (b['상태'] !== '완독' && !b['반납일'] && (b['상태'] === '읽을예정' || /도서관|대출|대여|예약/.test(String(b['경로'] || '')))))) {
     const d = dayDiff(b['수령일']) as number
     out.push(<div className="panel2" key="pick"><h4>도서관 예약 수령</h4><div className="inline">
       <input className="field" type="date" id="pick-date" key={'pk' + (b['수령일'] || '')} defaultValue={b['수령일'] || ''} onChange={e => { patchBook(b.ID, { '수령일': e.target.value }); toast(e.target.value ? '수령일을 저장했어요' : '수령일을 지웠어요') }} />
@@ -74,7 +74,7 @@ function BookExtras({ b }: { b: Rec }) {
         }}>받았어요</button></> : <span className="small">예약한 책이면 받으러 갈 날을 넣어 두세요.</span>}
     </div></div>)
   }
-  if (b['반납일'] || (b['상태'] === '읽는중' && /도서관|대출|대여/.test(String(b['경로'] || '')))) {
+  if (extrasOn() && (b['반납일'] || (b['상태'] === '읽는중' && /도서관|대출|대여/.test(String(b['경로'] || ''))))) {
     const d = dayDiff(b['반납일']) as number
     out.push(<div className="panel2" key="due"><h4>도서관 반납</h4><div className="inline">
       <input className="field" type="date" id="due-date" key={'dd' + (b['반납일'] || '')} defaultValue={b['반납일'] || ''} onChange={e => { patchBook(b.ID, { '반납일': e.target.value }); toast(e.target.value ? '반납일을 저장했어요' : '반납 완료!') }} />

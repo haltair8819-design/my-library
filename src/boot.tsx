@@ -18,6 +18,8 @@ import { openSnipForm, cleanShared } from './views/SnipForm'
 import { openBookPicker, takeQuick } from './views/Records'
 import { openPatchNotes } from './views/Settings'
 import { aiLoad } from './lib/ai'
+import { memberInit, isNewMember, onboardSeen } from './lib/member'
+import { openOnboarding } from './views/Welcome'
 
 canShow.together = togetherOn
 canShow.note = (id: string) => !!noteOf(id)
@@ -96,6 +98,9 @@ function afterLoad() {
   setTimeout(fixOneDayLogsOnce, 3000)
   // 읽고 싶은 책에 잘못 들어가 있던 시작일 한 번 정리 (v2.12)
   if (!LS.get('fix_wish_start_v1')) { S.books.filter((b: Rec) => b['상태'] === '읽을예정' && b['시작일']).forEach((b: Rec) => patchBook(b.ID, { '시작일': '' })); LS.set('fix_wish_start_v1', '1') }
+  // 새 모임원: 함께 · 할 일 · 도서관 기능을 꺼 둔 채로 시작하고, 첫 안내 3장 (v3.5)
+  memberInit()
+  if (isNewMember() && !onboardSeen() && !S.books.length && !S.shared) setTimeout(openOnboarding, 400)
   if (togetherOn()) tgRefresh(true)
   aiLoad()
   pushRefreshLater()

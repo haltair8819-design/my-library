@@ -1,7 +1,7 @@
 /* 서재 화면 — 예전 library-book.js renderLibrary · features.js libraryTopHtml */
 import { S, emit, FILTERS, FILTER_LABEL, PLATS, platOf, snipsOf, isThought, sText, pgLabel, hasPage, dayDiff, period, progressOf, addDays, splitKw, book, type Rec } from '../lib/core'
 import { readLogs, dailyAll, readStreak } from '../lib/logs'
-import { lifeOf, searchSnips } from '../lib/book'
+import { lifeOf, searchSnips, extrasOn } from '../lib/book'
 import { go } from '../lib/nav'
 import { Spine, DueBadge, PickBadge, Highlight } from '../components/common'
 import { SyncBadge } from '../components/SyncBadge'
@@ -10,6 +10,7 @@ import { openLife } from './Life'
 import { openSettings } from './Settings'
 import { openNote, plainText } from '../lib/notes'
 import { openMemo } from './Records'
+import { DriveCard } from './Welcome'
 
 export function StatsRow() {
   const y = S.today.slice(0, 4)
@@ -41,6 +42,7 @@ export function ReadStrip() {
     <div>{t ? <>오늘 <b>{t.n}쪽</b> 읽었어요</> : '오늘은 아직 기록이 없어요'}{st >= 2 ? ` · 🔥 ${st}일 연속` : ''}</div><span>이번 주 {week.toLocaleString()}쪽 ›</span></div>
 }
 export function DueList({ field, icon, label }: { field: string; icon: string; label: string }) {
+  if (!extrasOn()) return null
   const list = S.books.filter((b: Rec) => { const d = dayDiff(b[field]); return d !== null && d <= 3 }).sort((a: Rec, b: Rec) => (dayDiff(a[field]) as number) - (dayDiff(b[field]) as number))
   if (!list.length) return null
   return <div className="due">{icon} {label}: {list.map((b: Rec, i: number) => { const d = dayDiff(b[field]) as number; return <span key={b.ID}>{i ? ', ' : ''}<a onClick={() => go('book', b.ID)}>{b['제목']}</a> ({d < 0 ? -d + '일 지남' : d === 0 ? '오늘' : 'D-' + d})</span> })}</div>
@@ -154,7 +156,7 @@ export function LibraryView() {
       {S.loaded && <StatsRow />}
       {S.loaded && <Goal />}
     </header>
-    <div id="top">{!q && S.loaded && <><ReadStrip /><DueList field="반납일" icon="📚" label="반납 챙기세요" /><DueList field="수령일" icon="📬" label="예약한 책 받으러 가요" /><TodayQuote /></>}</div>
+    <div id="top">{!q && S.loaded && <><ReadStrip /><DueList field="반납일" icon="📚" label="반납 챙기세요" /><DueList field="수령일" icon="📬" label="예약한 책 받으러 가요" /><DriveCard /><TodayQuote /></>}</div>
     <div className="toolbar">
       <input id="q" className="search" type="search" placeholder="책 · 저자 · 문장 · #키워드 검색" autoComplete="off" value={S.q} onChange={e => { S.q = e.target.value; S.hitLimit = 30; emit() }} />
       <div className="chips" id="filters">

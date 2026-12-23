@@ -589,6 +589,20 @@ async function backupUser(admin: any, uid: string) {
 }
 async function backupNow(ctx: Ctx) { return backupUser(adminClient(), ctx.uid); }
 
+/* ---------- 탈퇴 (v3.5): 내 파일(프로필 사진 · 백업)을 지우고 계정을 지우면, 표의 기록은 모두 함께 지워져요 (on delete cascade) ---------- */
+async function deleteAccount(ctx: Ctx, confirmWord: string) {
+  if (confirmWord !== '탈퇴') throw new Error('확인 글자가 맞지 않아요');
+  const admin = adminClient();
+  for (const bucket of ['avatars', 'backups']) {
+    const { data: files } = await admin.storage.from(bucket).list(ctx.uid, { limit: 1000 });
+    const names = (files || []).map((f: Row) => `${ctx.uid}/${f.name}`);
+    if (names.length) await admin.storage.from(bucket).remove(names);
+  }
+  const { error } = await admin.auth.admin.deleteUser(ctx.uid);
+  if (error) throw new Error('계정을 지우지 못했어요: ' + error.message);
+  return true;
+}
+
 const CRON_FNS: Record<string, (admin: any, ...a: any[]) => Promise<unknown>> = {
   // AI 점검 (사용자 글은 안 보내요): 모델마다 짧게 불러 보고 결과 코드만 돌려줘요
   aiCheck: async () => {
@@ -635,5 +649,5 @@ const FNS: Record<string, (ctx: Ctx, ...a: any[]) => Promise<unknown>> = {
   ping: async () => ({ ok: true }),
   askAssistant, suggestKeywords, autoKeywords, suggestTitle,   // scanPage(사진 필사)는 v2.15에서 뺐어요 (AI 사용량)
   noteAssist, transcribeAudio, bookSearch, bookDetail,
-  pushKey, pushTest, notify, backupNow
+  pushKey, pushTest, notify, backupNow, deleteAccount
 };

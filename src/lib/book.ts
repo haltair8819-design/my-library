@@ -7,6 +7,8 @@ import { Store } from './store/server'
 import { toast, errMsg } from './ui'
 
 export const togetherOn = () => (S.settings || {}).together !== false
+/** 할 일 · 도서관(수령 · 반납) 기능 — 새 모임원은 꺼진 채로 시작 (v3.5) */
+export const extrasOn = () => (S.settings || {}).extras !== false
 export const isShared = (s: Rec) => !!s && s['공개'] === true
 export const bookShared = (b: Rec | undefined) => !!b && b['공개'] !== false
 export const bookSnipShared = (b: Rec | undefined) => !!(b && b['필사공개'])

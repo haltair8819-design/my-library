@@ -5,7 +5,9 @@ import { isDone } from '../lib/memo'
 import { sb, sbUid, sbSession } from '../lib/supabase'
 import { sbq, sbFn, Store } from '../lib/store/server'
 import { saveCache, resetLocal, IDB, CACHE_KEY, OUTBOX_KEY } from '../lib/store/local'
-import { togetherOn, call } from '../lib/book'
+import { togetherOn, extrasOn, call } from '../lib/book'
+import { openOnboarding, openInstallGuide, openDeleteAccount, DriveBackupBox } from './Welcome'
+import { driveLast } from '../lib/member'
 import { tgSaveOpt } from '../lib/together'
 import { pushSupported, pushPrefs, setPushPrefs, pushSub, pushSave, pushOn, pushOff } from '../lib/push'
 import { THEMES, ACCENTS, MODES, curTheme, curAccent, curMode, accentVars, saveDesign } from '../lib/theme'
@@ -109,7 +111,7 @@ function NotifyPanel() {
         <li>목록에 ‘나의 서재’ 알림이 없으면 <b>설정 → 애플리케이션 → Chrome → 알림</b>도 켜져 있는지 봐요 (앱이 크롬으로 열려서요)</li><li>앱으로 돌아와서 위 스위치를 다시 켜요</li></ol></>
       : errT ? `⚠ ${errT}` : on ? '알림이 오는 기기예요. 알림은 이 기기 한 곳에만 와요 (다른 기기 · 옛 앱은 정리돼요).' : '켜면 폰이 알림 허용을 물어봐요. 알림은 마지막으로 켠 기기 한 곳에만 와요.'}</div>
     <div className={on ? '' : 'dim'}>
-      <label className="tg-check"><input type="checkbox" checked={!!p.due} disabled={!on} onChange={e => pref('due', e.target.checked)} /> 📚 반납일 알림 <span className="small">전날 저녁 8시 · 당일 아침 8시</span></label>
+      {extrasOn() && <label className="tg-check"><input type="checkbox" checked={!!p.due} disabled={!on} onChange={e => pref('due', e.target.checked)} /> 📚 반납일 알림 <span className="small">전날 저녁 8시 · 당일 아침 8시</span></label>}
       <label className="tg-check"><input type="checkbox" checked={!!p.together} disabled={!on} onChange={e => pref('together', e.target.checked)} /> 💬 짝꿍 소식 <span className="small">내 문장에 ♡ · 한마디, 같이 읽을 책</span></label>
       {on && <div className="actions" style={{ marginTop: 10 }}><button className="btn grow" onClick={e => test(e.currentTarget)}>테스트 알림 보내기</button></div>}
     </div>
@@ -290,6 +292,7 @@ export function SettingsView() {
     <div className="set-sec">독서</div>
     <div className="panel2"><h4>{S.today.slice(0, 4)}년 독서 목표 (권)</h4>
       <div className="inline"><input ref={goalRef} className="field" id="set-goal" inputMode="numeric" defaultValue={st.goal} key={'g' + st.goal} placeholder="예: 60" style={{ maxWidth: 140 }} /><button className="btn primary" onClick={saveGoal}>저장</button></div></div>
+    <div className="panel2" style={{ marginTop: 10 }}><label className="tg-check" style={{ marginTop: 0 }}><input type="checkbox" checked={extrasOn()} onChange={e => tgSaveOpt('extras', e.target.checked)} /> 할 일 · 도서관 기능 쓰기 <span className="small">할 일 목록, 도서관 수령일 · 반납일과 알림</span></label></div>
     <div className="set-sec">화면</div>
     <DesignPanel />
     <div className="set-sec">알림</div><NotifyPanel />
@@ -298,6 +301,7 @@ export function SettingsView() {
       <div className="actions" style={{ marginTop: 8 }}><button className="btn" onClick={openMyProfile}>내 프로필</button><button className="btn" onClick={openShareSettings}>보여줄 것 설정</button><button className="btn" onClick={() => go('together')}>함께 탭으로</button></div></div>
     <div className="set-sec">기록 관리</div>
     <div className="more-list" style={{ marginTop: 0 }}>
+      <Row icon="☁️" title="구글 드라이브 백업" sub={driveLast() ? '마지막 ' + driveLast().slice(0, 10).replace(/-/g, '.') + ' · 내 드라이브에 파일로' : '내 드라이브에 파일로 · 7일마다 알려 줘요'} onClick={() => modal(<DriveBackupBox />)} />
       <Row icon="🗄" title="자동 백업" sub="매주 일요일 · 최근 8주 보관 · 내려받기" onClick={() => modal(<Backups />)} />
       <Row icon="⬇️" title="전체 내보내기" sub="책 · 필사 · 글 · 메모를 마크다운 파일로" onClick={exportMarkdown} />
     </div>
@@ -307,9 +311,12 @@ export function SettingsView() {
     <div className="panel2">
       <div className="small" style={{ lineHeight: 1.6 }}>{(sbSession() || { user: {} as Rec }).user.email || ''} 계정 · Supabase에 저장 중{S.outbox.length ? <><br />올라가길 기다리는 기록 {S.outbox.length}개</> : null}</div>
       <div className="actions" style={{ marginTop: 8 }}><button className="btn" onClick={() => { if (confirm('로그아웃할까요?')) sbLogout() }}>로그아웃</button>
+        <button className="btn danger" onClick={openDeleteAccount}>탈퇴</button>
         <button className="btn" onClick={() => { if (S.outbox.length && !confirm(`아직 서버에 안 올라간 기록 ${S.outbox.length}개가 있어요. 그래도 비울까요?`)) return; resetLocal() }}>새로 불러오기</button></div></div>
     <div className="set-sec">정보</div>
     <div className="more-list" style={{ marginTop: 0 }}>
+      <Row icon="👋" title="처음 쓰는 법" sub="책 담기 · 필사 · 독서 기록 안내 3장" onClick={openOnboarding} />
+      <Row icon="📲" title="홈 화면에 추가하기" sub="아이폰 · 안드로이드 설치 안내" onClick={openInstallGuide} />
       <Row icon="🗒" title="업데이트 내역" sub={'v' + APP_VERSION} onClick={openPatchNotes} />
       <Row icon="📤" title="공유 받기 점검" sub="공유 목록에 안 보일 때" onClick={() => modal(<ShareCheck />)} />
     </div>

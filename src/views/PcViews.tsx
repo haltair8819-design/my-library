@@ -6,6 +6,7 @@ import { S, LS, emit, FILTERS, FILTER_LABEL, PLATS, platOf, snipsOf, isThought, 
 import { orderedSnips } from '../lib/book'
 import { go } from '../lib/nav'
 import { StatsRow, Goal, ReadStrip, DueList, TodayQuote, List } from './Library'
+import { DriveCard } from './Welcome'
 import { BookView } from './Book'
 import { PC_ED, InlineSnipEditor, closePcEditor } from './SnipForm'
 
@@ -51,7 +52,7 @@ export function PcHome() {
     {S.loaded && !q && <div className="pc-dash">
       <section className="pc-card"><h3>{S.today.slice(0, 4)}년 독서</h3><StatsRow /><Goal /></section>
       <ReadingNow />
-      <div className="pc-dash-wide"><ReadStrip /><DueList field="반납일" icon="📚" label="반납 챙기세요" /><DueList field="수령일" icon="📬" label="예약한 책 받으러 가요" /><TodayQuote /></div>
+      <div className="pc-dash-wide"><ReadStrip /><DueList field="반납일" icon="📚" label="반납 챙기세요" /><DueList field="수령일" icon="📬" label="예약한 책 받으러 가요" /><DriveCard /><TodayQuote /></div>
     </div>}
     <div className="pc-shelf-bar">
       <h2>책장</h2>
