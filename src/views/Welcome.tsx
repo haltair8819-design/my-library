@@ -38,10 +38,10 @@ function InstallGuide() {
     {isStandalone() && <div className="notice" style={{ marginTop: 10 }}>✓ 지금 홈 화면 앱으로 열려 있어요</div>}
     <div className="panel2" style={{ marginTop: 12 }}><h4>{ios ? '아이폰 (사파리)' : '안드로이드 (크롬)'}</h4>
       <ol className="set-guide">{ios ? <>
-        <li><b>사파리</b>로 앱 주소를 열어요 (카톡에서 열렸다면 오른쪽 아래 ⋯ → 사파리로 열기)</li>
+        <li><b>사파리</b>로 앱 주소를 열어요 (당근 · 카톡 같은 앱 안에서 열렸다면 주소를 복사해 사파리에 붙여넣기)</li>
         <li>아래쪽 <b>공유 버튼(□↑)</b>을 눌러요</li>
         <li><b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b></li></> : <>
-        <li><b>크롬</b>으로 앱 주소를 열어요 (카톡에서 열렸다면 오른쪽 위 ⋮ → 다른 브라우저로 열기)</li>
+        <li><b>크롬</b>으로 앱 주소를 열어요 (당근 · 카톡 같은 앱 안에서 열렸다면 주소를 복사해 크롬에 붙여넣기)</li>
         <li>오른쪽 위 <b>⋮ 메뉴</b>를 눌러요</li>
         <li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b> → <b>설치</b></li></>}</ol></div>
     <div className="panel2" style={{ marginTop: 10 }}><h4>{ios ? '안드로이드 (크롬)' : '아이폰 (사파리)'}</h4>
