@@ -50,10 +50,13 @@ function SetSwitch({ title, sub, on, disabled, onChange }: { title: string; sub?
 }
 
 /* ===== 더보기 ===== */
+// 독서모임 노션 페이지 (주소나 이름이 바뀌면 여기만 고치기)
+const CLUB = { name: '2030 문정장지 독서모임', url: 'https://nrkive.notion.site/2030-92e112b8f3ad83b8a03f01a17a87ab23' }
 export function MoreView() {
   return <section id="v-more">
     <div className="view-head"><h1>더보기</h1><p>나의 서재 v{APP_VERSION}</p></div>
     <div className="more-list">
+      <button onClick={() => window.open(CLUB.url, '_blank', 'noopener')}><span className="mi">📖</span><b>{CLUB.name} ↗</b><span>우리 모임 노션 페이지 열기</span></button>
       <button onClick={() => go('stats')}><span className="mi">📊</span><b>독서 통계</b><span>완독 · 분류 · 달별 책 목록, 독서 리포트</span></button>
       {aiOn() && <button onClick={() => go('ai')}><span className="mi">✨</span><b>AI 비서</b><span>내 필사 · 글 · 메모를 근거로 답해요</span></button>}
       <button onClick={openSettings}><span className="mi">⚙️</span><b>설정</b><span>목표 · 화면 · 알림 · 같이 쓰기 · 백업 · 잠금 · 계정</span></button>
