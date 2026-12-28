@@ -55,7 +55,7 @@ function SetSwitch({ title, sub, on, disabled, onChange }: { title: string; sub?
 const SIGN_QUOTES = {
   more: { q: '책은 우리 안의 얼어붙은 바다를\n깨는 도끼여야 한다.', by: '프란츠 카프카' },
   settings: { q: '만일 내가 참으로 한 사람을 사랑한다면\n나는 모든 사람을 사랑하고\n세계를 사랑하고 삶을 사랑하게 된다.', by: '에리히 프롬, 『사랑의 기술』' },
-  help: { q: '만 권의 책을 읽으면\n붓끝에 신이 깃든 듯하다.', by: '두보' },
+  help: { q: '가장 중요한 것은\n눈에 보이지 않는다.', by: '생텍쥐페리, 『어린 왕자』' },
 }
 function Sign({ at }: { at: keyof typeof SIGN_QUOTES }) {
   const x = SIGN_QUOTES[at]
