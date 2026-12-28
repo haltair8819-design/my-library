@@ -322,6 +322,15 @@ const reload = () => {
 }
 
 /* 묶음 7개: 폰은 첫 화면에서 누르면 안쪽 화면, PC는 왼쪽 묶음 · 오른쪽 내용 (v3.6) */
+// 도움말 · 정보 맨 아래: 좋아하는 문장 · 만든 사람 · 저작권
+const SIGN_QUOTES = [
+  { q: '책은 우리 안의 얼어붙은 바다를\n깨는 도끼여야 한다.', by: '프란츠 카프카' },
+  { q: '만일 내가 참으로 한 사람을 사랑한다면\n나는 모든 사람을 사랑하고\n세계를 사랑하고 삶을 사랑하게 된다.', by: '에리히 프롬, 『사랑의 기술』' },
+]
+const Sign = () => <footer className="set-sign">
+  {SIGN_QUOTES.map(x => <figure key={x.by}><blockquote>{x.q}</blockquote><figcaption>{x.by}</figcaption></figure>)}
+  <div className="set-made"><b>나의 서재</b><br />Made by 허필<br />Copyright © 2026 허필. All rights reserved.</div>
+</footer>
 const SECTIONS: { k: string; t: string; sub: () => string; body: () => ReactNode }[] = [
   { k: 'reading', t: '독서', sub: () => `목표 ${goalText()} · 할 일 ${onOff(extrasOn())}`, body: () => <div className="set-card">
     <SetRow title="독서 목표" val={'올해 ' + goalText()} onClick={() => modal(<GoalBox />)} />
@@ -343,12 +352,12 @@ const SECTIONS: { k: string; t: string; sub: () => string; body: () => ReactNode
     <div className="set-card"><SetRow title="앱 잠금" sub="열 때 비밀번호를 물어요" val={onOff(!!LS.get('pin_hash'))} onClick={openLockSettings} />
       <SetRow title="로그아웃" onClick={() => { if (confirm('로그아웃할까요?')) sbLogout() }} /></div>
     <div className="set-card" style={{ marginTop: 24 }}><SetRow danger title="탈퇴" sub="모든 기록이 지워지고 되돌릴 수 없어요" onClick={openDeleteAccount} /></div></> },
-  { k: 'help', t: '도움말 · 정보', sub: () => '사용법 · 업데이트 내역 v' + APP_VERSION, body: () => <div className="set-card">
+  { k: 'help', t: '도움말 · 정보', sub: () => '사용법 · 업데이트 내역 v' + APP_VERSION, body: () => <><div className="set-card">
     <SetRow title="사용법" sub="책 담기부터 백업 · 알림까지 그림으로 13가지" onClick={() => go('settings', 'manual')} />
     <SetRow title="처음 쓰는 법" sub="책 담기 · 필사 · 독서 기록 안내 3장" onClick={openOnboarding} />
     <SetRow title="홈 화면에 추가하기" sub="아이폰 · 안드로이드 설치 안내" onClick={openInstallGuide} />
     <SetRow title="공유 받기 점검" sub="공유 목록에 안 보일 때" onClick={() => modal(<ShareCheck />)} />
-    <SetRow title="업데이트 내역" val={'v' + APP_VERSION} onClick={openPatchNotes} /></div> },
+    <SetRow title="업데이트 내역" val={'v' + APP_VERSION} onClick={openPatchNotes} /></div><Sign /></> },
 ]
 function AccountCard() {
   return <div className="set-card set-me"><span className="set-av"><SetIcon k="user" /></span>

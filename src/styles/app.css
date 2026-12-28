@@ -752,6 +752,11 @@ button.set-row:active{background:var(--accent-soft)}
 .set-ic,.set-av{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent)}
 .set-ic svg,.set-av svg,.set-side svg,.set-ch{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .set-ch{width:16px;height:16px;stroke-width:2;color:var(--faint)}
+.set-sign{padding:34px 0 6px;text-align:center;font-size:13px;line-height:1.75;color:var(--sub)}
+.set-sign figure{margin:0 0 22px}
+.set-sign blockquote{margin:0 0 6px;font-family:var(--serif,'Noto Serif KR'),serif;font-size:17px;color:var(--ink);white-space:pre-line;word-break:keep-all}
+.set-made::before{content:'';display:block;width:28px;height:1px;margin:0 auto 18px;background:var(--line)}
+.set-made b{font-weight:650;color:var(--ink)}
 .set-me{display:flex;align-items:center;gap:12px;padding:13px 15px}
 .set-av{width:44px;height:44px;border-radius:50%}
 .set-save{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;margin-top:12px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.14)}
