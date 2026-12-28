@@ -51,6 +51,19 @@ function SetSwitch({ title, sub, on, disabled, onChange }: { title: string; sub?
 }
 
 /* ===== 더보기 ===== */
+// 더보기 · 설정 · 도움말 맨 아래에 하나씩: 좋아하는 문장 · 만든 사람 · 저작권 (문장은 여기만 고치기)
+const SIGN_QUOTES = {
+  more: { q: '책은 우리 안의 얼어붙은 바다를\n깨는 도끼여야 한다.', by: '프란츠 카프카' },
+  settings: { q: '만일 내가 참으로 한 사람을 사랑한다면\n나는 모든 사람을 사랑하고\n세계를 사랑하고 삶을 사랑하게 된다.', by: '에리히 프롬, 『사랑의 기술』' },
+  help: { q: '만 권의 책을 읽으면\n붓끝에 신이 깃든 듯하다.', by: '두보' },
+}
+function Sign({ at }: { at: keyof typeof SIGN_QUOTES }) {
+  const x = SIGN_QUOTES[at]
+  return <footer className="set-sign">
+    <figure><blockquote>{x.q}</blockquote><figcaption>{x.by}</figcaption></figure>
+    <div className="set-made"><b>나의 서재</b><br />Made by 허필<br />Copyright © 2026 허필. All rights reserved.</div>
+  </footer>
+}
 // 독서모임 노션 페이지 (주소나 이름이 바뀌면 여기만 고치기)
 const CLUB = { name: '2030 문정장지 독서모임', url: 'https://nrkive.notion.site/2030-92e112b8f3ad83b8a03f01a17a87ab23' }
 export function MoreView() {
@@ -62,6 +75,7 @@ export function MoreView() {
       {aiOn() && <button onClick={() => go('ai')}><span className="mi">✨</span><b>AI 비서</b><span>내 필사 · 글 · 메모를 근거로 답해요</span></button>}
       <button onClick={openSettings}><span className="mi">⚙️</span><b>설정</b><span>목표 · 화면 · 알림 · 같이 쓰기 · 백업 · 잠금 · 계정</span></button>
     </div>
+    <Sign at="more" />
   </section>
 }
 
@@ -322,15 +336,6 @@ const reload = () => {
 }
 
 /* 묶음 7개: 폰은 첫 화면에서 누르면 안쪽 화면, PC는 왼쪽 묶음 · 오른쪽 내용 (v3.6) */
-// 도움말 · 정보 맨 아래: 좋아하는 문장 · 만든 사람 · 저작권
-const SIGN_QUOTES = [
-  { q: '책은 우리 안의 얼어붙은 바다를\n깨는 도끼여야 한다.', by: '프란츠 카프카' },
-  { q: '만일 내가 참으로 한 사람을 사랑한다면\n나는 모든 사람을 사랑하고\n세계를 사랑하고 삶을 사랑하게 된다.', by: '에리히 프롬, 『사랑의 기술』' },
-]
-const Sign = () => <footer className="set-sign">
-  {SIGN_QUOTES.map(x => <figure key={x.by}><blockquote>{x.q}</blockquote><figcaption>{x.by}</figcaption></figure>)}
-  <div className="set-made"><b>나의 서재</b><br />Made by 허필<br />Copyright © 2026 허필. All rights reserved.</div>
-</footer>
 const SECTIONS: { k: string; t: string; sub: () => string; body: () => ReactNode }[] = [
   { k: 'reading', t: '독서', sub: () => `목표 ${goalText()} · 할 일 ${onOff(extrasOn())}`, body: () => <div className="set-card">
     <SetRow title="독서 목표" val={'올해 ' + goalText()} onClick={() => modal(<GoalBox />)} />
@@ -357,7 +362,7 @@ const SECTIONS: { k: string; t: string; sub: () => string; body: () => ReactNode
     <SetRow title="처음 쓰는 법" sub="책 담기 · 필사 · 독서 기록 안내 3장" onClick={openOnboarding} />
     <SetRow title="홈 화면에 추가하기" sub="아이폰 · 안드로이드 설치 안내" onClick={openInstallGuide} />
     <SetRow title="공유 받기 점검" sub="공유 목록에 안 보일 때" onClick={() => modal(<ShareCheck />)} />
-    <SetRow title="업데이트 내역" val={'v' + APP_VERSION} onClick={openPatchNotes} /></div><Sign /></> },
+    <SetRow title="업데이트 내역" val={'v' + APP_VERSION} onClick={openPatchNotes} /></div><Sign at="help" /></> },
 ]
 function AccountCard() {
   return <div className="set-card set-me"><span className="set-av"><SetIcon k="user" /></span>
@@ -381,7 +386,7 @@ export function SettingsView() {
       <div className="set-side"><h1>설정</h1><nav aria-label="설정 묶음">{SECTIONS.map(x => <button type="button" key={x.k} className={x.k === c.k ? 'on' : ''} aria-current={x.k === c.k ? 'page' : undefined} onClick={() => go('settings', x.k)}><SetIcon k={x.k} />{x.t}</button>)}</nav></div>
       <div className="set-main" key={man ? S.setSec : c.k}>
         {man ? <><button className="iconbtn man-back" onClick={() => go('settings', S.setSec === 'manual' ? 'help' : 'manual')}>← {S.setSec === 'manual' ? c.t : '사용법'}</button><h2>{manualTitle(S.setSec)}</h2><ManualBody k={S.setSec} /></>
-          : <><h2>{c.t}</h2>{c.k === 'account' && <AccountCard />}{c.body()}</>}</div>
+          : <><h2>{c.t}</h2>{c.k === 'account' && <AccountCard />}{c.body()}{c === SECTIONS[0] && <Sign at="settings" />}</>}</div>
     </section>
   }
   if (man) return <section id="v-settings" key={S.setSec}>
@@ -394,7 +399,7 @@ export function SettingsView() {
     <div className="topbar"><button className="iconbtn" onClick={goBack}>← {cur ? '설정' : '뒤로'}</button></div>
     <div className="view-head"><h1>{cur ? cur.t : '설정'}</h1></div>
     {cur ? cur.body() : <><AccountCard />
-      <div className="set-card">{SECTIONS.map(x => <SetRow key={x.k} icon={x.k} title={x.t} sub={x.sub()} onClick={() => go('settings', x.k)} />)}</div></>}
+      <div className="set-card">{SECTIONS.map(x => <SetRow key={x.k} icon={x.k} title={x.t} sub={x.sub()} onClick={() => go('settings', x.k)} />)}</div><Sign at="settings" /></>}
     <div style={{ height: 30 }} />
   </section>
 }
