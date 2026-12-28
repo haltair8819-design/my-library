@@ -30,6 +30,7 @@ export function go(view: View, id?: string) {
   if (S.view === 'library' || S.view === 'snips') S.scrollMem[S.view] = window.scrollY
   if (view === 'book') { if (S.bookId !== id) { S.bookTab = '필사'; S.snipSel = null } S.bookId = id; if (S.view !== 'book') S.prevView = S.view }
   if (view === 'note') S.noteId = id
+  if (view === 'settings') S.setSec = id || ''
   if (view === 'pbook') id = S.pbookId
   const url = view === 'book' ? '?book=' + encodeURIComponent(id || '') : location.pathname
   const d = hDepth(), modalTop = !!(history.state && history.state.modal)
@@ -42,6 +43,7 @@ export function go(view: View, id?: string) {
       else { S.pendingNav = { view, id, depth: want, url }; if (M.node) { S.popClosing = true; closeModal(); S.popClosing = false } history.go(want - d); return }   // 위에 쌓인 화면을 걷어 내고 탭으로
     } else if (modalTop) history.replaceState(st(d), '', url)   // 열린 창 자리를 그 화면으로
     else if (isWide() && view === 'book' && S.view === 'book') history.replaceState(st(d), '', url)   // PC 모드: 목록에서 다른 책을 눌러도 뒤로 가기가 쌓이지 않게
+    else if (isWide() && view === 'settings' && S.view === 'settings') history.replaceState(st(d), '', url)   // PC 모드: 설정 묶음을 바꿔도 뒤로 가기가 쌓이지 않게
     else history.pushState(st(d + 1), '', url)
   } catch { /* 무시 */ }
   if (M.node) { S.popClosing = true; closeModal(); S.popClosing = false }
@@ -79,7 +81,8 @@ export function initNav() {
     const tg = canShow.together()
     if (st.view === 'book' && st.id && book(st.id)) { S.bookId = st.id; show('book') }
     else if (st.view === 'blist' && S.blist) show('blist')
-    else if (['snips', 'settings', 'life', 'stats', 'ai', 'graph', 'notes', 'memo', 'more'].includes(st.view)) show(st.view)
+    else if (st.view === 'settings') { S.setSec = st.id || ''; show('settings') }
+    else if (['snips', 'life', 'stats', 'ai', 'graph', 'notes', 'memo', 'more'].includes(st.view)) show(st.view)
     else if (['share', 'shared', 'together', 'plib'].includes(st.view)) show(tg ? st.view : 'library')
     else if (st.view === 'pbook' && st.id) { S.pbookId = st.id; show(tg ? 'pbook' : 'library') }
     else if (st.view === 'note' && st.id && canShow.note(st.id)) { S.noteId = resolveId(st.id); show('note') }

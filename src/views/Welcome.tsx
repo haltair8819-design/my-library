@@ -59,9 +59,9 @@ async function act(fn: () => Promise<unknown>, ok: string, setBusy?: (v: string)
   setBusy?.(tag)
   try { await fn(); if (ok) toast(ok) } catch (e) { toast('⚠ ' + errMsg(e)) } finally { setBusy?.('') }
 }
-function Switch({ on, disabled, onChange }: { on: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
-  return <button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)}
-    className={'relative inline-flex shrink-0 items-center rounded-full border-0 cursor-pointer transition-colors ' + (on ? 'bg-accent' : 'bg-line') + (disabled ? ' opacity-50' : '')}
+export function Switch({ on, disabled, label, onChange }: { on: boolean; label?: string; disabled?: boolean; onChange: (v: boolean) => void }) {
+  return <button type="button" role="switch" aria-label={label} aria-checked={on} disabled={disabled} onClick={() => onChange(!on)}
+    className={'relative inline-flex shrink-0 items-center rounded-full border-0 cursor-pointer transition-colors ' + (on ? 'bg-accent' : 'bg-faint') + (disabled ? ' opacity-50' : '')}
     style={{ width: 50, height: 28, padding: 0 }}>
     <span className="absolute rounded-full bg-card shadow transition-all" style={{ width: 22, height: 22, top: 3, left: on ? 25 : 3 }} /></button>
 }
@@ -86,7 +86,7 @@ function DriveBox() {
           {errT && <div className="small" style={{ marginTop: 8, lineHeight: 1.6, color: 'var(--warn)' }}>⚠ {st.last_err_at ? fmtWhen(st.last_err_at) + ' ' : ''}백업 실패: {errT}</div>}
         </div>
         {st.connected && <div className="panel2" style={{ marginTop: 10 }}>
-          <div className="flex items-center justify-between gap-3"><b>자동 백업</b><Switch on={st.auto} disabled={!!busy} onChange={v => act(() => driveSetOpt({ auto: v }), v ? '자동 백업을 켰어요' : '자동 백업을 껐어요')} /></div>
+          <div className="flex items-center justify-between gap-3"><b>자동 백업</b><Switch label="자동 백업" on={st.auto} disabled={!!busy} onChange={v => act(() => driveSetOpt({ auto: v }), v ? '자동 백업을 켰어요' : '자동 백업을 껐어요')} /></div>
           <div className={'seg mode-seg ' + (st.auto ? '' : 'dim')} style={{ marginTop: 10 }}>{([['day', '매일'], ['week', '매주']] as const).map(([k, t]) =>
             <button key={k} className={st.freq === k ? 'on' : ''} disabled={!st.auto || !!busy} onClick={() => act(() => driveSetOpt({ freq: k }), t + ' 백업할게요')}>{t}</button>)}</div>
         </div>}
@@ -97,7 +97,7 @@ function DriveBox() {
             : <button className="btn primary grow" disabled={!!busy} onClick={() => act(driveConnect, '연결했어요. 첫 백업도 저장했어요', setBusy, 'connect')}>{busy ? busyText(busy) : '구글 드라이브 연결하기'}</button>}
         </div>
       </>}
-    <div className="small" style={{ marginTop: 12, color: 'var(--faint)', lineHeight: 1.6 }}>이와 따로, 서버에도 매주 일요일 새벽에 기록 전체를 저장해요 (설정 → 자동 백업에서 내려받기). 앱이 만든 파일만 다루는 권한이라 드라이브의 다른 파일은 보지 않아요.</div>
+    <div className="small" style={{ marginTop: 12, color: 'var(--faint)', lineHeight: 1.6 }}>이와 따로, 서버에도 매주 일요일 새벽에 기록 전체를 저장해요 (설정 → 기록 관리 → 서버 자동 백업에서 내려받기). 앱이 만든 파일만 다루는 권한이라 드라이브의 다른 파일은 보지 않아요.</div>
     <div className="actions"><button className="btn grow" onClick={closeModal}>닫기</button></div>
   </>
 }
@@ -127,7 +127,7 @@ function DeleteAccountBox() {
   }
   return <><h3>탈퇴</h3>
     <div className="small" style={{ lineHeight: 1.7 }}>내 책 · 필사 · 노트 · 메모 · 독서 기록 · 프로필 사진 · 서버 백업이 <b className="text-warn">모두 지워지고 되돌릴 수 없어요.</b> 내 구글 드라이브에 저장한 백업 파일은 그대로 남아요.<br />
-      필요하면 먼저 설정 → ‘전체 내보내기’나 ‘구글 드라이브 자동 백업’으로 기록을 받아 두세요.</div>
+      필요하면 먼저 설정 → 기록 관리에서 ‘전체 내보내기’나 ‘구글 드라이브 자동 백업’으로 기록을 받아 두세요.</div>
     <input className="field" style={{ marginTop: 12 }} placeholder="탈퇴하려면 ‘탈퇴’라고 적어 주세요" value={w} onChange={e => setW(e.target.value)} autoComplete="off" />
     <div className="actions"><button className="btn" onClick={closeModal}>취소</button>
       <button className="btn danger grow" disabled={w.trim() !== '탈퇴' || busy} onClick={go}>{busy ? '지우는 중…' : '모든 기록 지우고 탈퇴'}</button></div></>

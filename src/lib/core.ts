@@ -20,7 +20,7 @@ export const S: Rec = {
   settings: { goal: '', libraryUrl: '', libraryName: '' } as Rec,
   outbox: [] as Rec[], idMap: {} as Record<string, string>, syncState: '',
   todayShift: 0, hitLimit: 30, scrollMem: {} as Record<string, number>,
-  allKind: '필사', allQ: '', allLimit: 50, bookTab: '필사',
+  allKind: '필사', allQ: '', allLimit: 50, bookTab: '필사', setSec: '',
   loaded: false, ver: '',
 }
 
