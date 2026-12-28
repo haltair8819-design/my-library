@@ -20,6 +20,7 @@ import { makeZip } from '../lib/zip'
 import { Sub, Spin } from '../components/common'
 import { openMyProfile, openShareSettings } from './Together'
 import { aiOn } from '../lib/ai'
+import { ManualBody, PhoneNotify, isManual, manualTitle } from './Manual'
 import appCss from '../styles/app.css?inline'
 
 export function openSettings() { if (S.view !== 'settings') go('settings'); else emit() }
@@ -151,8 +152,8 @@ function NotifyPanel() {
 }
 function NotifyHelp({ state }: { state: string }) {
   return <><h3>알림이 안 올 때</h3>
-    <div className="small">앱 안에서는 폰 설정을 바꿀 수 없어서, 아래처럼 한 번만 허용해 주세요.<ol className="set-guide"><li>폰 <b>설정 → 애플리케이션 → 나의 서재 → 알림</b>에서 <b>알림 허용</b>을 켜요</li>
-      <li>목록에 ‘나의 서재’ 알림이 없으면 <b>설정 → 애플리케이션 → Chrome → 알림</b>도 켜져 있는지 봐요 (앱이 크롬으로 열려서요)</li><li>앱으로 돌아와서 ‘이 기기에서 알림 받기’를 다시 켜요</li></ol></div>
+    <div className="small">앱 안에서는 폰 설정을 바꿀 수 없어서, 폰 설정에서 한 번만 허용해 주세요. 그다음 앱으로 돌아와서 ‘이 기기에서 알림 받기’를 다시 켜요.</div>
+    <PhoneNotify />
     <div className="small" style={{ marginTop: 12, color: 'var(--faint)' }}>지금 상태: {state}</div>
     <div className="actions"><button className="btn primary grow" onClick={closeModal}>닫기</button></div></>
 }
@@ -342,7 +343,8 @@ const SECTIONS: { k: string; t: string; sub: () => string; body: () => ReactNode
     <div className="set-card"><SetRow title="앱 잠금" sub="열 때 비밀번호를 물어요" val={onOff(!!LS.get('pin_hash'))} onClick={openLockSettings} />
       <SetRow title="로그아웃" onClick={() => { if (confirm('로그아웃할까요?')) sbLogout() }} /></div>
     <div className="set-card" style={{ marginTop: 24 }}><SetRow danger title="탈퇴" sub="모든 기록이 지워지고 되돌릴 수 없어요" onClick={openDeleteAccount} /></div></> },
-  { k: 'help', t: '도움말 · 정보', sub: () => '처음 쓰는 법 · 업데이트 내역 v' + APP_VERSION, body: () => <div className="set-card">
+  { k: 'help', t: '도움말 · 정보', sub: () => '사용법 · 업데이트 내역 v' + APP_VERSION, body: () => <div className="set-card">
+    <SetRow title="사용법" sub="책 담기부터 백업 · 알림까지 그림으로 13가지" onClick={() => go('settings', 'manual')} />
     <SetRow title="처음 쓰는 법" sub="책 담기 · 필사 · 독서 기록 안내 3장" onClick={openOnboarding} />
     <SetRow title="홈 화면에 추가하기" sub="아이폰 · 안드로이드 설치 안내" onClick={openInstallGuide} />
     <SetRow title="공유 받기 점검" sub="공유 목록에 안 보일 때" onClick={() => modal(<ShareCheck />)} />
@@ -363,14 +365,22 @@ function driveShort() {
 export function SettingsView() {
   const wide = useWide()
   useEffect(() => { driveLoad() }, [])
-  const cur = SECTIONS.find(x => x.k === S.setSec)
+  const man = isManual(S.setSec), cur = SECTIONS.find(x => x.k === (man ? 'help' : S.setSec))
   if (wide) {
     const c = cur || SECTIONS[0]
     return <section id="v-settings" className="set-pc">
       <div className="set-side"><h1>설정</h1><nav aria-label="설정 묶음">{SECTIONS.map(x => <button type="button" key={x.k} className={x.k === c.k ? 'on' : ''} aria-current={x.k === c.k ? 'page' : undefined} onClick={() => go('settings', x.k)}><SetIcon k={x.k} />{x.t}</button>)}</nav></div>
-      <div className="set-main" key={c.k}><h2>{c.t}</h2>{c.k === 'account' && <AccountCard />}{c.body()}</div>
+      <div className="set-main" key={man ? S.setSec : c.k}>
+        {man ? <><button className="iconbtn man-back" onClick={() => go('settings', S.setSec === 'manual' ? 'help' : 'manual')}>← {S.setSec === 'manual' ? c.t : '사용법'}</button><h2>{manualTitle(S.setSec)}</h2><ManualBody k={S.setSec} /></>
+          : <><h2>{c.t}</h2>{c.k === 'account' && <AccountCard />}{c.body()}</>}</div>
     </section>
   }
+  if (man) return <section id="v-settings" key={S.setSec}>
+    <div className="topbar"><button className="iconbtn" onClick={goBack}>← {S.setSec === 'manual' ? '도움말 · 정보' : '사용법'}</button></div>
+    <div className="view-head"><h1>{manualTitle(S.setSec)}</h1></div>
+    <ManualBody k={S.setSec} />
+    <div style={{ height: 30 }} />
+  </section>
   return <section id="v-settings" key={cur ? cur.k : ''}>
     <div className="topbar"><button className="iconbtn" onClick={goBack}>← {cur ? '설정' : '뒤로'}</button></div>
     <div className="view-head"><h1>{cur ? cur.t : '설정'}</h1></div>

@@ -41,13 +41,13 @@ function InstallGuide() {
     <div className="panel2" style={{ marginTop: 12 }}><h4>{ios ? '아이폰 (사파리)' : '안드로이드 (크롬)'}</h4>
       <ol className="set-guide">{ios ? <>
         <li><b>사파리</b>로 앱 주소를 열어요 (당근 · 카톡 같은 앱 안에서 열렸다면 주소를 복사해 사파리에 붙여넣기)</li>
-        <li>아래쪽 <b>공유 버튼(□↑)</b>을 눌러요</li>
-        <li><b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b></li></> : <>
+        <li><b>⋯</b>를 누르고 <b>공유(□↑)</b>를 눌러요 (⋯가 없으면 바로 공유 버튼)</li>
+        <li><b>홈 화면에 추가</b> → <b>‘웹 앱으로 열기’</b>를 켜고 <b>추가</b></li></> : <>
         <li><b>크롬</b>으로 앱 주소를 열어요 (당근 · 카톡 같은 앱 안에서 열렸다면 주소를 복사해 크롬에 붙여넣기)</li>
         <li>오른쪽 위 <b>⋮ 메뉴</b>를 눌러요</li>
         <li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b> → <b>설치</b></li></>}</ol></div>
     <div className="panel2" style={{ marginTop: 10 }}><h4>{ios ? '안드로이드 (크롬)' : '아이폰 (사파리)'}</h4>
-      <div className="small" style={{ lineHeight: 1.7 }}>{ios ? '크롬으로 열고 ⋮ 메뉴 → 홈 화면에 추가 (또는 앱 설치)' : '사파리로 열고 공유 버튼(□↑) → 홈 화면에 추가'}</div></div>
+      <div className="small" style={{ lineHeight: 1.7 }}>{ios ? '크롬으로 열고 ⋮ 메뉴 → 홈 화면에 추가 (또는 앱 설치)' : '사파리로 열고 ⋯ → 공유(□↑) → 홈 화면에 추가 (⋯가 없으면 바로 공유 버튼)'}</div></div>
     <div className="small" style={{ marginTop: 10, color: 'var(--faint)' }}>설치한 뒤에는 홈 화면의 ‘나의 서재’ 아이콘으로 열어 주세요. 같은 구글 계정으로 로그인하면 폰 · 컴퓨터 어디서나 같은 기록이 보여요.</div>
     <div className="actions"><button className="btn primary grow" onClick={closeModal}>확인</button></div></>
 }

@@ -30,6 +30,7 @@ export function go(view: View, id?: string) {
   if (S.view === 'library' || S.view === 'snips') S.scrollMem[S.view] = window.scrollY
   if (view === 'book') { if (S.bookId !== id) { S.bookTab = '필사'; S.snipSel = null } S.bookId = id; if (S.view !== 'book') S.prevView = S.view }
   if (view === 'note') S.noteId = id
+  const manNext = view === 'settings' && S.view === 'settings' && /^manual-/.test(S.setSec || '') && /^manual-/.test(id || '')
   if (view === 'settings') S.setSec = id || ''
   if (view === 'pbook') id = S.pbookId
   const url = view === 'book' ? '?book=' + encodeURIComponent(id || '') : location.pathname
@@ -44,6 +45,7 @@ export function go(view: View, id?: string) {
     } else if (modalTop) history.replaceState(st(d), '', url)   // 열린 창 자리를 그 화면으로
     else if (isWide() && view === 'book' && S.view === 'book') history.replaceState(st(d), '', url)   // PC 모드: 목록에서 다른 책을 눌러도 뒤로 가기가 쌓이지 않게
     else if (isWide() && view === 'settings' && S.view === 'settings') history.replaceState(st(d), '', url)   // PC 모드: 설정 묶음을 바꿔도 뒤로 가기가 쌓이지 않게
+    else if (manNext) history.replaceState(st(d), '', url)   // 사용법에서 이전 · 다음으로 넘겨도 뒤로 가면 바로 목록으로
     else history.pushState(st(d + 1), '', url)
   } catch { /* 무시 */ }
   if (M.node) { S.popClosing = true; closeModal(); S.popClosing = false }
