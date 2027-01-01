@@ -10,7 +10,7 @@ import { openOnboarding, openInstallGuide, openDeleteAccount, openDriveBox, Swit
 import { driveSt, driveLoad, fmtWhen } from '../lib/member'
 import { tgSaveOpt } from '../lib/together'
 import { pushSupported, pushPrefs, setPushPrefs, pushSub, pushSave, pushOn, pushOff } from '../lib/push'
-import { THEMES, ACCENTS, MODES, curTheme, curAccent, curMode, accentVars, saveDesign } from '../lib/theme'
+import { THEMES, ACCENTS, MODES, curTheme, curAccent, curMode, savedMode, modeFor, accentVars, saveDesign } from '../lib/theme'
 import { LAYOUTS, curLayout, setLayout, useWide } from '../lib/wide'
 import { APP_VERSION, PATCH_NOTES } from '../lib/patchNotes'
 import { go, goBack } from '../lib/nav'
@@ -20,6 +20,7 @@ import { makeZip } from '../lib/zip'
 import { Sub, Spin } from '../components/common'
 import { openMyProfile, openShareSettings } from './Together'
 import { aiOn } from '../lib/ai'
+import { pileOn, setPile } from '../components/Shelf'
 import { ManualBody, PhoneNotify, isManual, manualTitle } from './Manual'
 import appCss from '../styles/app.css?inline'
 
@@ -80,7 +81,8 @@ export function MoreView() {
 }
 
 /* ===== 디자인 고르기 (v2.13.1): 고르는 동안은 미리보기만 바뀌고, '저장'을 눌러야 적용돼요 ===== */
-function previewDoc(th: string, accent: string, mode: string) {
+function previewDoc(th: string, accent: string, want: string) {
+  const mode = modeFor(th, want)
   return `<!doctype html><html lang="ko" data-theme="${th}" data-mode="${mode}" style="${accentVars(accent, mode === 'dark')}"><head><meta charset="utf-8">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&family=Gowun+Batang:wght@400;700&display=swap">
@@ -93,16 +95,17 @@ function previewDoc(th: string, accent: string, mode: string) {
     </section></div></body></html>`
 }
 function DesignPanel() {
-  const [d, setD] = useState({ theme: curTheme(), accent: curAccent(), mode: curMode() })
+  const [d, setD] = useState({ theme: curTheme(), accent: curAccent(), mode: savedMode() })
   const box = useRef<HTMLDivElement>(null)
-  const cur = { theme: curTheme(), accent: curAccent(), mode: curMode() }
+  const cur = { theme: curTheme(), accent: curAccent(), mode: savedMode() }
   const ch = d.theme !== cur.theme || d.accent !== cur.accent || d.mode !== cur.mode
   const scale = () => box.current?.querySelectorAll<HTMLElement>('.tprev').forEach(p => { const f = p.querySelector('iframe'); if (f) f.style.transform = `scale(${p.clientWidth / 400})` })
   useLayoutEffect(scale)
   useEffect(() => { window.addEventListener('resize', scale); return () => window.removeEventListener('resize', scale) })
   const set = (k: 'theme' | 'accent' | 'mode', v: string) => setD({ ...d, [k]: v })
   return <div id="set-design" ref={box}>
-    <div className="set-card set-pad"><h4>화면 밝기</h4><div className="seg mode-seg">{MODES.map(([k, t]) => <button key={k} className={d.mode === k ? 'on' : ''} onClick={() => set('mode', k)}>{t}</button>)}</div></div>
+    <div className="set-card set-pad"><h4>화면 밝기</h4><div className="seg mode-seg">{MODES.map(([k, t]) => <button key={k} className={modeFor(d.theme, d.mode) === k ? 'on' : ''} disabled={d.theme === 'galaxy'} onClick={() => set('mode', k)}>{t}</button>)}</div>
+      {d.theme === 'galaxy' && <div className="small" style={{ marginTop: 8 }}>은하수는 밤하늘이라 늘 어둡게 보여요. 다른 디자인으로 바꾸면 고르던 밝기로 돌아가요.</div>}</div>
     <div className="set-card set-pad"><h4>디자인</h4><div className="themes">{THEMES.map(t =>
       <button key={t.id} className={'theme-opt ' + (d.theme === t.id ? 'on' : '')} onClick={() => set('theme', t.id)}>
         <span className="tprev"><iframe tabIndex={-1} aria-hidden="true" loading="lazy" srcDoc={previewDoc(t.id, d.accent, d.mode)} /></span>
@@ -110,6 +113,7 @@ function DesignPanel() {
       <h4 style={{ marginTop: 18 }}>포인트 색 <span className="small">버튼 · 강조 색만 바꿔요</span></h4>
       <div className="acc-row">{ACCENTS.map(([c, n]) => <button key={n} className={'acc ' + (d.accent === c ? 'on' : '')} onClick={() => set('accent', c)} title={n} aria-label={n}>
         <i style={c ? { background: c } : { background: 'linear-gradient(135deg,#ddd 50%,#999 50%)' }} /><span>{n}</span></button>)}</div></div>
+    <div className="set-card"><SetSwitch title="다 읽은 책 달마다 쌓기" sub="책장에서 다 읽은 책을 눕혀 달마다 한 더미씩 쌓아요. 끄면 모두 세워서 꽂아요." on={pileOn()} onChange={v => { setPile(v); toast(v ? '다 읽은 책을 달마다 쌓을게요' : '모두 세워서 꽂을게요') }} /></div>
     <div className="set-card set-pad"><h4>화면 모양 <span className="small">이 기기에만 · 누르면 바로 바뀌어요</span></h4>
       <div className="seg mode-seg">{LAYOUTS.map(([k, t]) => <button key={k} className={curLayout() === k ? 'on' : ''} onClick={() => { setLayout(k); emit(); toast(k === 'auto' ? '화면 폭에 맞춰 PC · 모바일로 바뀌어요' : t + '로 볼게요') }}>{t}</button>)}</div>
       <div className="small" style={{ marginTop: 8 }}>자동이면 컴퓨터는 PC, 폰은 모바일로 보여요.</div></div>

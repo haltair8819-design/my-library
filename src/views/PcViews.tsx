@@ -7,6 +7,7 @@ import { orderedSnips } from '../lib/book'
 import { go } from '../lib/nav'
 import { StatsRow, Goal, ReadStrip, DueList, TodayQuote, List } from './Library'
 import { DriveCard } from './Welcome'
+import { Shelf, ShelfSwitch, shelfOn } from '../components/Shelf'
 import { BookView } from './Book'
 import { PC_ED, InlineSnipEditor, closePcEditor } from './SnipForm'
 
@@ -56,6 +57,7 @@ export function PcHome() {
     </div>}
     <div className="pc-shelf-bar">
       <h2>책장</h2>
+      {!q && S.loaded && <ShelfSwitch first="표지" />}
       <div className="chips">
         {FILTERS.map(f => <button key={f} className={'chip ' + (S.filter === f ? 'on' : '')} onClick={() => { S.filter = f; emit() }}>{FILTER_LABEL[f] || f}</button>)}
         <span className="chip-sep" />
@@ -64,7 +66,7 @@ export function PcHome() {
       <input className="search" type="search" placeholder="책 · 저자 · 문장 · #키워드 검색" autoComplete="off" value={S.q} onChange={e => { S.q = e.target.value; S.hitLimit = 30; emit() }} />
     </div>
     {q || !S.loaded ? <div className="pc-results"><List /></div>
-      : rows.length ? <div className="pc-shelf">{rows.map(b => <Cover key={b.ID} b={b} />)}</div>
+      : rows.length ? shelfOn() ? <Shelf rows={rows} /> : <div className="pc-shelf">{rows.map(b => <Cover key={b.ID} b={b} />)}</div>
         : <div className="empty">{S.filter === '읽을예정' ? '읽고 싶은 책을 ＋ 책 추가에서 상태 ‘읽을예정’으로 담아 보세요' : '이 칸에 책이 없어요'}</div>}
   </div>
 }

@@ -1,7 +1,9 @@
-/* 독서 연결망 화면 + 키워드 정리 창 */
-import { useEffect, useRef, useState } from 'react'
-import { S, emit, book, snipsOf, sText, pgLabel, hasPage, splitKw, uniq, type Rec } from '../lib/core'
-import { G, topicData, gSnips, gPeriodLabel, gYears, gReading, snipDay, relatedKw, clusterColor, graphLabel, buildGraph, drawGraph, gFit, gZoom, setupCanvas } from '../lib/graph'
+/* 나의 밤하늘(예전 독서 연결망) 화면 (v3.8) + 키워드 정리 창 */
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { S, emit, book, isThought, sText, pgLabel, hasPage, splitKw, uniq, type Rec } from '../lib/core'
+import { G, topicData, gSnips, gPeriodLabel, gYears, gReading, snipDay, around, alike, groups, topPairs, picked, clusterColor } from '../lib/graph'
+import * as sky from '../lib/sky'
+import { placeName } from '../lib/tree'
 import { keywordStats, call } from '../lib/book'
 import { go } from '../lib/nav'
 import { modal, closeModal, toast } from '../lib/ui'
@@ -9,162 +11,134 @@ import { $ } from '../lib/voice'
 import { Sub } from '../components/common'
 import { openSnipInBook } from './Book'
 
-S.gOpen = {}; S.gLimit = 5
-const rerender = () => { drawGraph(); emit() }
-function gSelect(n: Rec | null, center: boolean) {
-  if (n !== G.sel) { S.gLimit = 5; S.gOpen = {} }
-  G.sel = n && G.sel === n && !center ? null : n
-  if (G.sel) G.hl = null
-  if (G.sel && center) {
-    const r = document.getElementById('g-canvas')!.getBoundingClientRect()
-    G.ox = r.width / 2 - G.sel.x * G.scale; G.oy = r.height / 2 - G.sel.y * G.scale
-  }
-  rerender()
-}
-function gFocus(id: string) {
-  G.focus = id; G.sel = null; G.hl = null; G.q = ''
-  S.gRebuild = (S.gRebuild || 0) + 1; emit()
-  setTimeout(() => { G.sel = G.byId[id] || null; rerender(); const wrap = document.querySelector('.g-wrap'); if (wrap) wrap.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, 30)
-}
-function gUnfocus() {
-  const was = G.focus; G.focus = null; G.sel = null; S.gRebuild = (S.gRebuild || 0) + 1; emit()
-  setTimeout(() => { if (was && G.byId[was]) gSelect(G.byId[was], true) }, 30)
-}
-function gSetPeriod(y: string, m: string) { G.period = { y, m }; G.focus = null; G.sel = null; G.hl = null; S.gLimit = 5; S.gOpen = {}; S.gRebuild = (S.gRebuild || 0) + 1; emit() }
+S.gQi = 0; S.gLimit = 6
+// 보는 것을 바꾸기: 키워드 · 책 · 색 묶음 · 저자나 개인분류 · 전체
+function look(p: { cur?: string; book?: string; other?: string; hl?: number; grp?: string }) { G.hl = p.hl ?? null; G.grp = p.grp || ''; G.cur = p.cur || ''; G.book = p.book || ''; G.other = p.other || ''; G.q = ''; S.gQi = 0; S.gLimit = 6; emit() }
+function side(k: string) { G.other = G.other === k ? '' : k; S.gQi = 0; S.gLimit = 6; emit() }
+function toStage() { document.getElementById('g-stage')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+const withWord = (w: string) => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c < 11172 && c % 28 ? '과' : '와') }
+const titleOf = (id: string) => String((book(id) || {})['제목'] || '')
+const clusterNow = () => topicData().clusters.find(c => c.i === G.hl)
+const heading = () => G.hl != null ? (clusterNow()?.kws.slice(0, 3).join(' · ') || '') + ' 묶음' : G.grp ? G.grp.slice(2) : G.book ? titleOf(G.book) + (G.other ? ' · ' + G.other : '') : G.other ? `${withWord(G.cur)} ${G.other} 사이` : G.cur
 
-// 칩 묶음: 처음엔 몇 개만, '+ n개 더'로 펼치기
+function Mark({ text }: { text: string }) {
+  const ws = [G.cur, G.other].filter(Boolean); if (!ws.length) return <>{text}</>
+  const re = new RegExp('(' + ws.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')')
+  return <>{text.split(re).map((p, i) => i % 2 ? <mark key={i}>{p}</mark> : <Fragment key={i}>{p}</Fragment>)}</>
+}
+const where = (s: Rec) => [titleOf(s['책ID']), hasPage(s) ? pgLabel(s['쪽수']) : ''].filter(Boolean).join(' · ')
+
+const groupBooks = () => groups(G.grp[0] as 'a' | 'c').find(([id]) => id === G.grp)?.[1] || []
+// 칩이 많으면 몇 개만, '+ n개 더'로 펼치기
 function Chips({ id, items, n }: { id: string; items: React.ReactNode[]; n: number }) {
+  const [open, setOpen] = useState('')
   if (!items.length) return null
-  const open = S.gOpen[id], shown = open ? items : items.slice(0, n)
-  return <div className="kw-chips" style={{ margin: '0 0 6px' }}>{shown}{items.length > n && <button className="chip more-chip" onClick={() => { S.gOpen[id] = !open; emit() }}>{open ? '접기' : `+ ${items.length - n}개 더`}</button>}</div>
+  const all = open === id
+  return <div className="kw-chips">{all ? items : items.slice(0, n)}{items.length > n && <button className="chip more-chip" onClick={() => setOpen(all ? '' : id)}>{all ? '접기' : `+ ${items.length - n}개 더`}</button>}</div>
 }
-function SnipMini({ s }: { s: Rec }) {
-  const b = book(s['책ID']) || {}
-  return <button className="mini" onClick={() => openSnipInBook(s.ID)}><b>{s['제목'] || b['제목'] || ''}</b>
-    <span>{sText(s).slice(0, 110)}{sText(s).length > 110 ? '…' : ''}</span><em>{b['제목'] || ''}{hasPage(s) ? ' · ' + pgLabel(s['쪽수']) : ''}</em></button>
+// 밤하늘 아래쪽 글 카드
+function Glass({ list }: { list: Rec[] }) {
+  if (G.grp) return <small>{G.grp[0] === 'a' ? '저자' : '개인분류'} · {heading()} · 책 {groupBooks().length}권</small>
+  if (!G.cur && !G.book && G.hl == null) {
+    const P = topPairs(3)
+    return P.length ? <><small>많이 이어진 짝</small><div className="ps">{P.map(([a, b, c]) => <button key={a + b} onClick={() => look({ cur: a, other: b })}>{a} – {b}<b>{c}</b></button>)}</div></> : <small>키워드를 누르면 이어진 생각이 모여요</small>
+  }
+  const s = list[S.gQi % Math.max(1, list.length)]; if (!s) return <small>{heading()} · 문장이 없어요</small>
+  return <><small>{heading()} · 문장 {list.length}개</small><blockquote onClick={() => openSnipInBook(s.ID)}><Mark text={sText(s).replace(/\n\s*\n/g, '\n')} /></blockquote>
+    <div className="gb"><span>{where(s)}</span>{list.length > 1 && <button onClick={() => { S.gQi++; emit() }}>다음 문장</button>}</div></>
 }
-function SnipList({ list }: { list: Rec[] }) {
-  const lim = S.gLimit || 5
-  return <><div className="ic-lb">문장 <span className="small">누르면 그 문장으로 가요</span></div>
-    {list.length ? list.slice(0, lim).map(s => <SnipMini key={s.ID} s={s} />) : <div className="small">문장이 없어요</div>}
-    {list.length > lim && <button className="btn" style={{ width: '100%', marginTop: 8 }} onClick={() => { S.gLimit = lim + 20; emit() }}>더보기 ({list.length - lim}개 남음)</button>}</>
+function Cards({ list }: { list: Rec[] }) {
+  const lim = S.gLimit as number
+  return <><div className="nx-cards">{list.slice(0, lim).map(s => <article key={s.ID} className={'snip ' + (isThought(s) ? 'thought' : 'quote')} onClick={() => openSnipInBook(s.ID)}>
+    <div className="bk2"><span>{titleOf(s['책ID'])}</span><em>{hasPage(s) ? pgLabel(s['쪽수']) : ''}</em></div>
+    {s['제목'] && <div className="stitle">{s['제목']}</div>}<div className="txt cut"><Mark text={sText(s)} /></div></article>)}</div>
+    {list.length > lim && <button className="btn" style={{ width: '100%' }} onClick={() => { S.gLimit = lim + 12; emit() }}>더보기 ({list.length - lim}개 남음)</button>}</>
 }
-const kwChip = (k: string, n: number) => <button key={k} className="chip" onClick={() => gFocus('k:' + k)}>#{k}<b>{n}</b></button>
-function Info() {
-  const T = topicData(), n = G.sel
-  if (!n && G.hl != null && !G.focus) {   // 색 묶음을 눌렀을 때: 그 묶음 키워드가 달린 문장 전부
-    const c = T.clusters.find(x => x.i === G.hl)
-    if (c) {
-      const set = new Set(c.kws), list = gSnips().filter(s => splitKw(s['키워드']).some(k => set.has(k)))
-      return <div className="info-card"><div className="ic-head"><h3><i className="dot" style={{ background: clusterColor(c.i) }} />{c.kws.slice(0, 3).join(' · ')}{c.kws.length > 3 ? ' …' : ''}</h3>
-        <button className="btn" onClick={() => { G.hl = null; rerender() }}>묶음 풀기</button></div>
-        <div className="sub">키워드 {c.kws.length}개 · 문장 {list.length}개 · 책 {new Set(list.map(s => s['책ID'])).size}권</div>
-        <Chips id="ck" items={c.kws.map((k: string) => kwChip(k, T.cnt[k] || 0))} n={6} />
-        <SnipList list={list} /></div>
-    }
+const bookChips = (m: Record<string, number>) => Object.entries(m).filter(([id]) => book(id)).sort((a, b) => b[1] - a[1]).map(([id, c]) => <button key={id} className="chip" onClick={() => go('book', id)}>{titleOf(id)}<b>{c}</b></button>)
+// 아래쪽: 고른 키워드 · 책(또는 기간)의 문장
+function Detail({ list, books }: { list: Rec[]; books: number }) {
+  const T = topicData(), kwBtn = (k: string) => <button key={k} className="chip" onClick={() => { look({ cur: k }); toStage() }}>#{k}<b>{T.cnt[k] || 0}</b></button>
+  if (G.grp) return <><h2>{heading()}</h2><p>{G.grp[0] === 'a' ? '저자' : '개인분류'} · 책 {groupBooks().length}권</p>{groupBooks().map(b => <button key={b.ID} className="mini" onClick={() => go('book', b.ID)}><b>{b['제목']}</b><span>{b['저자']}</span></button>)}</>
+  if (G.hl != null) { const kws = clusterNow()?.kws || []
+    return <><h2><i className="dot" style={{ background: clusterColor(G.hl) }} />{heading()}</h2><p>키워드 {kws.length}개 · 문장 {list.length}개 · 책 {books}권</p><Chips id={'hl' + G.hl} n={10} items={kws.map(kwBtn)} /><Cards list={list} /></> }
+  if (!G.cur && !G.book) {
+    if (!G.period.y) return <div className="drill">원을 누르면 이어진 키워드 6개와 문장이 모여요. 색 이름표를 누르면 그 주제만 밝게 보여요. 두 손가락으로 확대하고, 끌어서 움직일 수 있어요.</div>
+    const all = gSnips().slice().sort((a, b) => snipDay(b).localeCompare(snipDay(a)) || String(a['책ID']).localeCompare(String(b['책ID'])))
+    const bc: Record<string, number> = {}; all.forEach(s => { bc[s['책ID']] = (bc[s['책ID']] || 0) + 1 })
+    return <><h2>{gPeriodLabel()} 책의 필사</h2><p>문장 {all.length}개 · 책 {Object.keys(bc).length}권</p><Chips id="pb" n={6} items={bookChips(bc)} />{T.ranked.length > 0 && <><div className="ic-lb">많이 나온 키워드</div><Chips id="pk" n={8} items={T.ranked.map(kwBtn)} /></>}<Cards list={all} /></>
   }
-  if (!n && G.period.y && !G.focus) {   // 기간을 골랐을 때: 그 기간에 읽은 책의 필사 전부
-    const list = gSnips().slice().sort((a, b) => snipDay(b).localeCompare(snipDay(a)) || String(a['책ID']).localeCompare(String(b['책ID'])))
-    const bc: Record<string, number> = {}; list.forEach(s => bc[s['책ID']] = (bc[s['책ID']] || 0) + 1)
-    return <div className="info-card"><div className="ic-head"><h3>{gPeriodLabel()} 책의 필사</h3></div>
-      <div className="sub">문장 {list.length}개 · 책 {Object.keys(bc).length}권 · 키워드 {T.ranked.length}개</div>
-      <div className="ic-lb">책</div><Chips id="pb" items={Object.entries(bc).sort((a, b) => b[1] - a[1]).map(([bid, c]) => { const b = book(bid); return b ? <button key={bid} className="chip" onClick={() => go('book', bid)}>{b['제목']}<b>{c}</b></button> : null }).filter(Boolean)} n={4} />
-      {T.ranked.length > 0 && <><div className="ic-lb">많이 나온 키워드</div><Chips id="pk" items={T.ranked.map(k => kwChip(k, T.cnt[k]))} n={6} /></>}
-      <SnipList list={list} /></div>
-  }
-  if (!n) return <><div className="drill">점을 누르면 이어진 키워드와 책, 문장을 보여줘요. 색 이름표를 누르면 그 주제만 밝게 보여요. 두 손가락으로 확대, 끌어서 이동할 수 있어요.</div>
-    {!G.focus && <Chips id="dk" items={T.ranked.slice(0, 40).map(k => kwChip(k, T.cnt[k]))} n={8} />}</>
-  if (n.type === 'kw') {
-    const k = n.ref
-    const list = gSnips().filter(s => splitKw(s['키워드']).includes(k))
-    const nb = new Set(list.map(s => s['책ID']))
-    const rel = relatedKw(k, 10)
-    const books = Object.entries(T.kwBooks[k] || {}).sort((a, b) => b[1] - a[1]).map(([bid, c]) => [book(bid), c] as [Rec | undefined, number]).filter(x => x[0]) as [Rec, number][]
-    return <div className="info-card">
-      <div className="ic-head"><h3><i className="dot" style={{ background: clusterColor(T.clusterOf[k]) }} />#{k}</h3>
-        {G.focus !== n.id && <button className="btn" onClick={() => gFocus('k:' + k)}>이 주제만 보기</button>}</div>
-      <div className="sub">문장 {list.length}개 · 책 {nb.size}권</div>
-      {rel.length > 0 && <><div className="ic-lb">함께 자주 나온 키워드</div><Chips id="kr" items={rel.map(r => kwChip(r.k, r.c))} n={5} /></>}
-      <div className="ic-lb">이 키워드가 나온 책</div><Chips id="kb" items={books.map(([b, c]) => <button key={b.ID} className="chip" onClick={() => go('book', b.ID)}>{b['제목']}<b>{c}</b></button>)} n={4} />
-      <SnipList list={list} /></div>
-  }
-  if (n.type === 'book') {
-    const b = book(n.ref); if (!b) return null
-    const kws = Object.entries(T.bookKw[b.ID] || {}).sort((a, c) => c[1] - a[1])
-    return <div className="info-card"><div className="ic-head"><h3>{b['제목']}</h3></div>
-      <div className="sub">{b['저자']}{b['개인분류'] ? ' · ' + b['개인분류'] : ''} · 필사 {snipsOf(b.ID).length}개</div>
-      {kws.length > 0 && <div className="kw-chips" style={{ margin: '0 0 10px' }}>{kws.slice(0, 16).map(([k, c]) => kwChip(k, c))}</div>}
-      <div className="actions" style={{ margin: 0 }}><button className="btn primary" onClick={() => go('book', b.ID)}>책 열기</button>
-        {G.focus !== n.id && <button className="btn" onClick={() => gFocus('b:' + b.ID)}>이 책 중심으로 보기</button>}</div></div>
-  }
-  const books = [...(G.nb[n.id] || [])].map((id: string) => G.byId[id]).filter((x: Rec) => x && x.type === 'book').map((x: Rec) => book(x.ref)).filter(Boolean) as Rec[]
-  return <div className="info-card"><h3>{n.label}</h3><div className="sub">{n.type === 'au' ? '저자' : '개인분류'} · 책 {books.length}권</div>
-    {books.map(b => <button key={b.ID} className="mini" onClick={() => go('book', b.ID)}><b>{b['제목']}</b><span>{b['저자']}</span></button>)}</div>
+  return <><h2>{heading()}</h2><p>문장 {list.length}개{G.book ? '' : ` · 책 ${books}권`} <span>문장을 누르면 그 책으로 가요</span></p>
+    {G.book && <button className="btn" onClick={() => go('book', G.book)}>책 열기</button>}
+    <Chips id={'r' + G.cur + G.book} n={8} items={around(16).map(({ k, c }) => <button key={k} className={'chip ' + (G.other === k ? 'on' : '')} aria-pressed={G.other === k} onClick={() => side(k)}>{k}<b>{c}</b></button>)} />
+    {G.other && <button className="btn" onClick={() => { look({ cur: G.other }); toStage() }}>{G.other} 가운데로 보기</button>}
+    {G.cur && !G.other && <><div className="ic-lb">이 키워드가 나온 책</div><Chips id={'b' + G.cur} n={8} items={bookChips(T.kwBooks[G.cur] || {})} /></>}
+    {G.book && !G.other && Object.keys(alike(G.book)).length > 0 && <><div className="ic-lb">주제가 겹치는 책 <span className="small">숫자 = 함께 나온 키워드 수</span></div><Chips id={'s' + G.book} n={6} items={bookChips(alike(G.book))} /></>}
+    <Cards list={list} /></>
 }
+// 색 이름표: 누르면 그 주제만 밝게. '책과 주제'에서는 점 모양도 알려줘요
 function Legend() {
-  const T = topicData()
-  const shown = new Set((G.nodes as Rec[]).filter(n => n.type === 'kw').map(n => n.cl))
-  const cl = T.clusters.filter(c => !c.loners && shown.has(c.i))
-  const kinds: React.ReactNode[] = []
-  if ((G.nodes as Rec[]).some(n => n.type === 'book')) kinds.push(<span key="b"><i className="lg-book" />책</span>)
-  if ((G.nodes as Rec[]).some(n => n.type === 'au')) kinds.push(<span key="a"><i className="lg-au" />저자 (2권 이상)</span>)
-  if ((G.nodes as Rec[]).some(n => n.type === 'cat')) kinds.push(<span key="c"><i className="lg-cat" />개인분류</span>)
-  return <div className="legend" id="g-legend">
-    {cl.length > 0 && <div className="g-clusters">{cl.map(c => <button key={c.i} className={'g-cl ' + (G.hl === c.i ? 'on' : '')} onClick={() => {
-      G.hl = G.hl === c.i ? null : c.i; G.sel = null; S.gLimit = 5; S.gOpen = {}; rerender()
-      if (G.hl != null) setTimeout(() => { const el = document.getElementById('g-info'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, 50)
-    }}><i style={{ background: clusterColor(c.i) }} />{c.kws.slice(0, 3).join(' · ')}</button>)}
-      {shown.has(99) && <span className="g-cl muted"><i style={{ background: clusterColor(99) }} />혼자 쓰인 키워드</span>}</div>}
-    {kinds.length > 0 && <div className="g-kinds">{kinds}<span className="small">● 키워드 (크기 = 문장 수)</span></div>}</div>
+  const T = topicData(), shown = new Set((G.top ? T.ranked.slice(0, G.top) : T.ranked).map(k => T.clusterOf[k]))
+  return <div className="nx-legend">
+    {T.clusters.filter(c => shown.has(c.i)).map(c => c.loners ? <span key="l" className="muted"><i style={{ background: clusterColor(99) }} />혼자 쓰인 키워드</span>
+      : <button key={c.i} className={G.hl === c.i ? 'on' : ''} aria-pressed={G.hl === c.i} onClick={() => look(G.hl === c.i ? {} : { hl: c.i })}><i style={{ background: clusterColor(c.i) }} />{c.kws.slice(0, 3).join(' · ')}</button>)}
+    {G.mode === 'book' && G.opt.au && <span className="muted"><em style={{ color: '#d9826a' }}>◆</em>저자 (2권 이상)</span>}
+    {G.mode === 'book' && G.opt.cat && <span className="muted"><em style={{ color: '#4fae9b' }}>▲</em>개인분류 (2권 이상)</span>}
+  </div>
 }
 function Suggest() {
   const q = G.q.trim().replace(/^#/, '').toLowerCase()
   if (!q) return <div id="g-sug" className="g-sug" />
-  const T = topicData()
-  const kws = T.ranked.filter(k => k.toLowerCase().includes(q)).slice(0, 8).map(k => ({ id: 'k:' + k, t: '#' + k, s: T.cnt[k] + '문장' }))
-  const bs = S.books.filter((b: Rec) => (String(b['제목']) + String(b['저자'])).toLowerCase().includes(q)).slice(0, 5).map((b: Rec) => ({ id: 'b:' + b.ID, t: b['제목'], s: '책' }))
+  const T = topicData(), has = new Set(gSnips().map(s => s['책ID']))
+  const kws = T.ranked.filter(k => k.toLowerCase().includes(q)).slice(0, 8).map(k => ({ id: 'k' + k, t: '#' + k, s: T.cnt[k] + '문장', f: () => look({ cur: k }) }))
+  const bs = S.books.filter((b: Rec) => has.has(b.ID) && (String(b['제목']) + String(b['저자'])).toLowerCase().includes(q)).slice(0, 5).map((b: Rec) => ({ id: 'b' + b.ID, t: b['제목'], s: '책', f: () => look({ book: b.ID }) }))
   const all = kws.concat(bs)
-  return <div id="g-sug" className="g-sug">{all.length ? all.map(x => <button key={x.id} className="chip" data-n={x.id} onClick={() => gFocus(x.id)}>{x.t} <span className="small">{x.s}</span></button>) : <span className="small">찾는 키워드나 책이 없어요</span>}</div>
+  return <div id="g-sug" className="g-sug">{all.length ? all.map(x => <button key={x.id} className="chip" data-n={x.id} onClick={x.f}>{x.t} <span className="small">{x.s}</span></button>) : <span className="small">찾는 키워드나 책이 없어요</span>}</div>
 }
 export function GraphView() {
-  const cv = useRef<HTMLCanvasElement>(null)
-  const T = topicData()
-  const hasKw = T.ranked.length > 0
-  if (!hasKw && G.mode === 'topic') G.mode = 'book'
-  const key = [G.mode, G.top, G.opt.au, G.opt.cat, G.period.y, G.period.m, G.focus, S.gRebuild || 0, S.snips.length].join('|')
-  useEffect(() => { if (cv.current) setupCanvas(cv.current, n => gSelect(n, false)) }, [])
-  useEffect(() => { buildGraph(); gFit(); emit() }, [key])  // eslint-disable-line react-hooks/exhaustive-deps
-  const tops: [number, string][] = [[30, '30개'], [60, '60개'], [0, '전체']]
-  const set = (f: () => void) => { f(); S.gRebuild = (S.gRebuild || 0) + 1; emit() }
+  const cv = useRef<HTMLCanvasElement>(null), glass = useRef<HTMLDivElement>(null)
+  const T = topicData(), hasKw = T.ranked.length > 0
+  if (G.cur && !T.cnt[G.cur]) G.cur = G.other = ''
+  if (G.book && !book(G.book)) G.book = G.other = ''
+  if (G.hl != null && !T.clusters.some(c => c.i === G.hl)) G.hl = null
+  const one = !!(G.cur || G.book), foc = one || G.hl != null || !!G.grp
+  const key = [G.mode, G.top, G.period.y, G.period.m, G.cur, G.book, G.hl, G.grp, G.opt.au, G.opt.cat, S.gRebuild || 0, S.snips.length, hasKw].join('|')
+  useEffect(() => cv.current ? sky.mount(cv.current, () => glass.current, t => {
+    if (!t) { if (G.cur || G.book || G.hl != null || G.grp) look({}) } else if (t.kind === 'a' || t.kind === 'c') { const id = t.kind + ':' + t.ref; look(G.grp === id ? {} : { grp: id }) } else if (t.main && (G.cur || G.book)) { G.other = ''; S.gQi = 0; emit() } else look(t.kind === 'b' ? { book: t.ref } : { cur: t.ref })
+  }) : undefined, [])
+  useLayoutEffect(() => { sky.build() }, [key])
+  useEffect(() => { sky.kick() }, [G.other])  // eslint-disable-line react-hooks/exhaustive-deps
+  const { list, books } = foc ? picked() : { list: [] as Rec[], books: 0 }
   const ys = gYears(), y = G.period.y, rd = gReading()
   const months = y && !rd ? uniq(S.snips.map(snipDay).filter((d: string) => d.startsWith(y)).map((d: string) => d.slice(5, 7)).filter(Boolean)).sort() as string[] : []
+  const setPeriod = (py: string, m: string) => { G.period = { y: py, m }; look({}) }
   return <section id="v-graph">
-    <div className="view-head ai-head"><div><h1>독서 연결망</h1><p>{G.period.y ? <><b>{gPeriodLabel()}</b> 책만 · </> : null}{G.focus ? <><b>{graphLabel(G.focus)}</b>과 이어진 것만 보고 있어요.</> : G.mode === 'topic' ? '함께 자주 나오는 키워드끼리 이어지고, 비슷한 주제는 같은 색이에요.' : '책과 키워드가 어떻게 이어지는지 보여줘요.'}</p></div>
+    <div className="view-head ai-head"><div><h1>{placeName().title}</h1><p>{y ? <><b>{gPeriodLabel()}</b> 책만 보고 있어요</> : '책 속 생각들이 서로 이어지는 곳'}</p></div>
       <button className="btn" onClick={() => openKwManager()}>키워드 정리</button></div>
-    <div className="g-search"><input className="field" id="g-q" placeholder="키워드 · 책 찾기" value={G.q} autoComplete="off" onChange={e => { G.q = e.target.value; emit() }}
-      onKeyDown={e => { if (e.key === 'Enter') { const f = document.querySelector<HTMLButtonElement>('#g-sug [data-n]'); if (f) f.click() } }} /><Suggest /></div>
-    {G.focus ? <div className="chips"><button className="chip on" onClick={gUnfocus}>← 전체 지도로</button></div> : <div className="chips" id="g-modes">
-      <button className={'chip ' + (G.mode === 'topic' ? 'on' : '')} onClick={() => set(() => { G.mode = 'topic'; G.sel = null; G.hl = null })}>주제 지도</button>
-      <button className={'chip ' + (G.mode === 'book' ? 'on' : '')} onClick={() => set(() => { G.mode = 'book'; G.sel = null; G.hl = null })}>책과 주제</button>
+    <div className="g-search"><input className="field" id="g-q" type="search" placeholder="키워드 · 책 찾기" value={G.q} autoComplete="off" onChange={e => { G.q = e.target.value; emit() }}
+      onKeyDown={e => { if (e.key === 'Enter') document.querySelector<HTMLButtonElement>('#g-sug [data-n]')?.click() }} /><Suggest /></div>
+    <div className="chips" id="g-modes">
+      {([['topic', '주제 지도'], ['book', '책과 주제']] as const).map(([v, t]) => <button key={v} className={'chip ' + (G.mode === v ? 'on' : '')} onClick={() => { G.mode = v; look({}) }}>{t}</button>)}
       <span className="g-sep" />
-      {tops.map(([n, t]) => <button key={n} className={'chip ' + (G.top === n ? 'on' : '')} onClick={() => set(() => { G.top = n })}>{t}</button>)}
-      {G.mode === 'book' && <><span className="g-sep" />{([['au', '저자'], ['cat', '개인분류']] as const).map(([k, t]) => <button key={k} className={'chip ' + (G.opt[k] ? 'on' : '')} onClick={() => set(() => { G.opt[k] = !G.opt[k] })}>{t}</button>)}</>}
-    </div>}
-    {!G.focus && <div className="g-period"><span>기간</span>
-      <select className="field" value={rd ? 'reading' : y} onChange={e => gSetPeriod(e.target.value, '')}><option value="">전체</option><option value="reading">지금 읽는 중</option>{ys.map(x => <option key={x} value={x}>{x}년</option>)}</select>
-      <select className="field" disabled={!(y && !rd)} value={G.period.m} onChange={e => gSetPeriod(y, e.target.value)}><option value="">{y && !rd ? '1년 전체' : '월'}</option>{months.map(m => <option key={m} value={m}>{Number(m)}월</option>)}</select>
-      <em>{y ? `문장 ${gSnips().length.toLocaleString()}개` : ''}</em></div>}
-    {!hasKw && <div className="notice">{G.period.y ? '이 기간에 읽은 책에는 키워드가 달린 문장이 없어요.' : '아직 키워드가 달린 문장이 없어요. 필사 문장에 키워드를 달면 주제 지도가 채워져요.'}</div>}
-    <div className="g-wrap">
-      <canvas id="g-canvas" ref={cv} aria-label="독서 연결망" />
-      <div className="g-tools">
-        <button onClick={() => gZoom(1.25)} aria-label="확대">＋</button>
-        <button onClick={() => gZoom(0.8)} aria-label="축소">－</button>
-        <button onClick={gFit} aria-label="전체 보기">⤢</button>
-      </div>
+      {([[10, '간단히'], [20, '조금 더'], [40, '많이'], [0, '전체']] as const).map(([n, t]) => <button key={n} className={'chip ' + (G.top === n ? 'on' : '')} onClick={() => { G.top = n; look({}) }}>{t}</button>)}
+      {G.mode === 'book' && <><span className="g-sep" />{([['au', '저자'], ['cat', '개인분류']] as const).map(([k, t]) => <button key={k} className={'chip ' + (G.opt[k] ? 'on' : '')} aria-pressed={G.opt[k]} onClick={() => { G.opt[k] = !G.opt[k]; look({}) }}>{t}</button>)}</>}
     </div>
-    <Legend />
-    <div id="g-info"><Info /></div>
+    <div className="g-period"><span>기간</span>
+      <select className="field" aria-label="연도" value={rd ? 'reading' : y} onChange={e => setPeriod(e.target.value, '')}><option value="">전체</option><option value="reading">지금 읽는 중</option>{ys.map(x => <option key={x} value={x}>{x}년</option>)}</select>
+      {y && !rd && <select className="field" aria-label="월" value={G.period.m} onChange={e => setPeriod(y, e.target.value)}><option value="">1년 전체</option>{months.map(m => <option key={m} value={m}>{Number(m)}월</option>)}</select>}
+      <em>{y ? `문장 ${gSnips().length.toLocaleString()}개` : ''}</em></div>
+    {!hasKw && <div className="notice">{y ? '이 기간에 읽은 책에는 키워드가 달린 문장이 없어요.' : '아직 키워드가 달린 문장이 없어요. 필사 문장에 키워드를 달면 ' + placeName().fill + '.'}</div>}
+    <div className="nx">
+      <div className={'nx-stage' + (foc ? ' on' : '')} id="g-stage">
+        <canvas id="g-canvas" ref={cv} aria-label={placeName().title + '. 위 찾기 칸으로도 키워드를 고를 수 있어요.'} />
+        <div className="nx-top">{foc ? <button type="button" onClick={() => look({})}>← 전체 보기</button> : <b>{placeName().cap}</b>}</div>
+        {!one && <div className="nx-zoom"><button onClick={() => sky.zoomBy(1.3)} aria-label="확대">＋</button><button onClick={() => sky.zoomBy(.77)} aria-label="축소">－</button><button onClick={sky.fit} aria-label="처음 모습으로">⤢</button></div>}
+        <div className="nx-glass" ref={glass}><Glass list={list} /></div>
+      </div>
+      {hasKw && <aside className="nx-side">
+        <section className="pc-card"><h3>많이 기록한 키워드</h3><div className="rk">{T.ranked.slice(0, 8).map(k => <button key={k} onClick={() => { look({ cur: k }); toStage() }}>{k}<b>{T.cnt[k]}</b></button>)}</div></section>
+        <section className="pc-card"><h3>많이 이어진 짝</h3>{topPairs(6).map(([a, b, c]) => <button key={a + b} onClick={() => { look({ cur: a, other: b }); toStage() }}>{a} – {b}<b>{c}</b></button>)}</section></aside>}
+      <div className="nx-detail" id="g-info">{hasKw && !one && <Legend />}<Detail list={list} books={books} /></div>
+    </div>
   </section>
 }
 
@@ -192,7 +166,9 @@ function KwEdit({ k }: { k: string }) {
       s['키워드'] = next.join(', ')
     })
     toast(to ? `#${k} → #${to} (${n}개 문장)` : `#${k} 삭제 (${n}개 문장)`)
-    G.byId = {}; S.gRebuild = (S.gRebuild || 0) + 1; openKwManager()
+    if (G.cur === k) G.cur = to
+    if (G.other === k) G.other = ''
+    S.gRebuild = (S.gRebuild || 0) + 1; openKwManager()
   }
   return <>
     <h3>#{k}</h3>

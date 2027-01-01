@@ -36,12 +36,32 @@ export const FILTER_LABEL: Record<string, string> = { '읽는중': '읽는 중',
 
 /* ===== 도우미 ===== */
 export const PALETTE = ['#5B7A6A', '#8C5E4A', '#4F6684', '#8A7347', '#6E5A80', '#3F7378', '#94604F', '#5E6E45', '#7A4E64', '#55657A']
-export const PALETTE_BUNKO = ['#2B5797', '#B23A48', '#2E7D5B', '#C0841A', '#5B4B8A', '#1F7A8C', '#8C3B6E', '#3E4A61', '#A0522D', '#4F7A28']
+// 은하수 · 숲 테마의 책 색: 대분류마다 [깊은 색, 중간 색, 옅은 색]. 별 · 나무 무늬는 app.css에서 얹어요
+type Tones = Record<string, [string, string, string]>
+const NIGHT: Tones = {
+  '한국 문학': ['#6f2f78', '#a04a8c', '#ecc3e2'], '해외 문학': ['#2a4595', '#3f69bd', '#bcd1fa'],
+  '인문학': ['#1c5f7c', '#2f8896', '#b2e3e4'], '경제/경영': ['#7a4a78', '#a9696c', '#f6dcb6'],
+  '자기계발': ['#8a3f70', '#b8607a', '#f9ccc8'], '역사/문화': ['#54458a', '#7d68a8', '#dccbee'],
+  '과학': ['#1d5a95', '#2f86b4', '#b6e3f5'], '예술/대중문화': ['#5034a0', '#7552cc', '#d3c4fb'],
+  '정치/사회': ['#34458a', '#5570b4', '#c7d3f5'], '기타': ['#3c3f84', '#5f65ab', '#d0d2f4'],
+}
+const WOODS: Tones = {
+  '한국 문학': ['#67424a', '#88605f', '#e0cac3'], '해외 문학': ['#38525c', '#56737b', '#c8d6d5'],
+  '인문학': ['#31503d', '#527459', '#cad8c0'], '경제/경영': ['#665731', '#877645', '#e0d6b1'],
+  '자기계발': ['#754c37', '#956c50', '#e4cdb7'], '역사/문화': ['#4d4034', '#6e5e4d', '#d6cab8'],
+  '과학': ['#315451', '#4f7570', '#c5dad3'], '예술/대중문화': ['#54495f', '#74677f', '#d5cdd9'],
+  '정치/사회': ['#46504d', '#66716c', '#d2d8d1'], '기타': ['#4a5039', '#6a7151', '#d7dbc4'],
+}
+/** 지금 테마가 책에 따로 입히는 색 (없으면 null) */
+export const bookTones = (cat: unknown) => {
+  const t = document.documentElement.dataset.theme, T = t === 'galaxy' ? NIGHT : t === 'classic' ? WOODS : null
+  return T && (T[String(cat || '').trim()] || T['기타'])
+}
 export function spineColor(b: Rec) {
+  const tone = bookTones(b['대분류']); if (tone) return tone[0]
   const k = String(b['대분류'] || b['제목'] || ''); let h = 0
   for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  const P = document.documentElement.dataset.theme === 'bunko' ? PALETTE_BUNKO : PALETTE
-  return P[h % P.length]
+  return PALETTE[h % PALETTE.length]
 }
 export const book = (id: string | null | undefined): Rec | undefined => S.books.find((b: Rec) => b.ID === id)
 export const snipsOf = (id: string): Rec[] => S.snips.filter((s: Rec) => s['책ID'] === id)

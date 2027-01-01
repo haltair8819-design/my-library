@@ -11,6 +11,7 @@ import { openSettings } from './Settings'
 import { openNote, plainText } from '../lib/notes'
 import { openMemo } from './Records'
 import { DriveCard } from './Welcome'
+import { Shelf, ShelfSwitch, shelfOn } from '../components/Shelf'
 
 export function StatsRow() {
   const y = S.today.slice(0, 4)
@@ -134,6 +135,7 @@ export function List() {
   }
   if (!rows.length && S.plat) return <div id="list" className="list"><div className="empty">{S.plat}으로 {FILTER_LABEL[S.filter] || S.filter} 책이 없어요</div></div>
   if (!rows.length) return <div id="list" className="list"><div className="empty">{S.filter === '읽을예정' ? '읽고 싶은 책을 + 책 추가에서 상태 ‘읽을예정’으로 담아 보세요' : '아직 책이 없어요'}</div></div>
+  if (shelfOn()) return <div id="list" className="list"><Shelf rows={rows} /></div>
   if (S.filter === '완독') {
     // 월별로 묶어 보기
     const out: React.ReactNode[] = []; let cur: string | null = null
@@ -164,6 +166,7 @@ export function LibraryView() {
         {PLATS.filter(p => p !== '오디오북' || S.books.some((b: Rec) => platOf(b) === p)).map(p => <button key={p} className={'chip sub ' + (S.plat === p ? 'on' : '')} onClick={() => { S.plat = S.plat === p ? '' : p; emit() }}>{p}</button>)}
       </div>
     </div>
+    {!q && S.loaded && <ShelfSwitch first="목록" />}
     <List />
   </section>
 }
