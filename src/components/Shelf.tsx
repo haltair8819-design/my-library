@@ -41,14 +41,14 @@ const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.char
 const seed = (b: Rec) => hash(str(b['제목']).replace(/[\s:]*[0-9]+$/, '') + str(b['저자']))   // 끝 번호를 떼서 시리즈는 같은 값
 function skin(b: Rec) {
   const k = seed(b) >>> 3, v = k % 9, [p, l, m, i] = COLORS[catOf(b)], deco = ['plain', 'rule', 'dot'][(k >>> 4) % 3]
-  const tone = bookTones(catOf(b))
+  const same = realOn(), tone = same ? null : bookTones(catOf(b))   // 실제 책등을 켜면 디자인과 상관없이 같은 색
   if (tone) {   // 은하수 · 숲 테마: 책마다 밤하늘과 숲의 다른 자리를 잘라 입혀요
     const h = hash(str(b['제목'])), pale = v === 2 || v === 5 || v === 7
     return { cls: (v === 8 ? 'band' : deco) + (pale ? ' pale' : ''), style: { '--b': pale ? tone[2] : tone[v % 2], '--at': `${h % 720}px`, '--up': `${(h >>> 9) % 720}px` } as CSSProperties }
   }
   const [bg, tx, pt, su, cls] = v < 2 ? [p, i, i, i + 'c0', deco] : v < 4 ? [l, i, m, i + 'b8', deco] : v < 5 ? [m, i, i, i + 'd0', deco]
     : v < 6 ? [l, i, m, i, 'band'] : [i, l, m, p, deco]
-  return { cls, style: { '--b': bg, '--t': tx, '--l': pt, '--s': su } as CSSProperties }
+  return { cls: (same ? 'hue ' : '') + cls, style: { '--b': bg, '--t': tx, '--l': pt, '--s': su, '--c': su } as CSSProperties }
 }
 /** 실제 책등을 켰는데 사진이 없는 책: 표지에서 뽑은 색으로 */
 function dress(b: Rec, hue?: Hue) {
@@ -118,7 +118,7 @@ function Card({ b, real, onClose }: { b: Rec; real?: Real; onClose: () => void }
   const p = b['상태'] === '읽는중' ? progressOf(b) : null, n = snipsOf(b.ID).length, done = str(b['완독일'])
   const state = b['상태'] === '완독' ? (done ? done.slice(0, 10).replaceAll('-', '.') + ' 완독' : '완독') : b['상태'] === '읽는중' ? '읽는 중' : b['상태'] === '읽을예정' ? '읽고 싶은 책' : str(b['상태'])
   return <div className="bs-open">
-    <div className="cv" style={skin(b).style}>{b['표지URL'] ? <img src={b['표지URL']} alt="" /> : b['제목']}</div>
+    <div className={'cv' + (realOn() ? ' hue' : '')} style={skin(b).style}>{b['표지URL'] ? <img src={b['표지URL']} alt="" /> : b['제목']}</div>
     <div className="tx"><h3>{b['제목']}</h3>
       <p>{[b['저자'], b['대분류']].filter(Boolean).join(' · ')}</p>
       <p>{[pages(b) ? pages(b).toLocaleString() + '쪽' : '쪽수를 아직 안 적었어요', state, platOf(b), b['별점'] ? '★'.repeat(Number(b['별점']) || 0) : '', n ? '필사 · 생각 ' + n : ''].filter(Boolean).join(' · ')}</p>

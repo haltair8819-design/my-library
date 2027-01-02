@@ -513,7 +513,11 @@ html:is([data-theme="galaxy"],[data-theme="classic"]) :is(h1,.dtitle,.stitle,.sn
 html:is([data-theme="galaxy"],[data-theme="classic"]) h1{font-weight:700;font-size:25px}
 html[data-theme="galaxy"] .stitle{font-weight:700;color:var(--accent)}
 html[data-theme="galaxy"] .stitle:before{content:'✦';font-size:.7em;margin-right:6px;vertical-align:.12em;opacity:.8}
-html:is([data-theme="galaxy"],[data-theme="classic"]) :is(.book,.snip,.today,.panel,.panel2,.tile,.hit,.read-strip,.pc-card,.set-card,.search){background:var(--glass)}
+html:is([data-theme="galaxy"],[data-theme="classic"]) :is(.book,.snip,.today,.panel,.panel2,.tile,.hit,.read-strip,.pc-card,.set-card){background:var(--glass)}
+/* 글 쓰는 곳은 배경 그림 없이 한 가지 색으로 (노트 글쓰기 · 읽기 화면, 찾기 칸) */
+html:is([data-theme="galaxy"],[data-theme="classic"]) .search{background:var(--card)}
+html:is([data-theme="galaxy"],[data-theme="classic"]):has(.ed-note) body{background:var(--paper)}
+html:is([data-theme="galaxy"],[data-theme="classic"]):has(.ed-note) body:before{display:none}
 html:is([data-theme="galaxy"],[data-theme="classic"]) .snip.quote .txt{border-left-color:color-mix(in srgb,var(--accent) 55%,transparent)}
 html[data-theme="galaxy"] :is(.chip.on,.btn.primary,.seg button.on,.msg.user,.fab,.ed-types button.on,.ed-pill.st-발행){color:#1A1B30}
 
@@ -1089,18 +1093,22 @@ html[data-mode="dark"] .bs-sw button.on{color:#1A1B30}
 .bs-pl .bs-board{align-self:stretch;margin:0 -8px;height:6px;border-radius:2px}
 .bs-pl .cap{padding:7px 2px 20px;font-size:12.5px;color:var(--sub);line-height:1.4}
 .bs-pl .cap b{display:block;color:var(--ink);font-size:13.5px}
-.bs-bk.real,.bs-fb.real{background:#ddd!important;overflow:hidden;padding:0}
-.bs-bk.real:has(.rib){overflow:visible}
+html[data-theme] body :is(.bs-row,.bs-pl) .real{background:#ddd!important;overflow:hidden;padding:0}
+html[data-theme] .bs-bk.real:has(.rib){overflow:visible}
 .bs-bk.real img{display:block;width:100%;height:100%;object-fit:fill;border-radius:inherit}
-.bs-bk.real:after{content:'';position:absolute;inset:0;border:0;opacity:1;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.16),rgba(255,255,255,.12) 14%,transparent 34%,transparent 70%,rgba(0,0,0,.15));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16)}
+html[data-theme] body .bs-bk.real:after{content:'';position:absolute;inset:0;border:0;opacity:1;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.16),rgba(255,255,255,.12) 14%,transparent 34%,transparent 70%,rgba(0,0,0,.15));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16)}
 .bs-fb.real img{position:absolute;left:50%;top:50%;max-width:none;transform:translate(-50%,-50%) rotate(-90deg)}
 .bs-fb.real:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(255,255,255,.14),transparent 30%,transparent 70%,rgba(0,0,0,.16));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16)}
 .bs-bk.hue .an{color:var(--c)}
-html[data-theme] :is(.bs-bk,.bs-fb).hue{background:var(--b)!important}
-html[data-theme] .bs-bk.hue:after{display:none}
-html[data-theme] .bs-bk.hue .tt,html[data-theme] .bs-fb.hue span{text-shadow:none}
+html[data-theme] :is(.bs-bk,.bs-fb,.bs-open .cv).hue{background:var(--b)!important}   /* 실제 책등을 켜면 책등은 어느 디자인에서나 똑같이 */
+html[data-theme] body .bs-bk.hue:after{content:none;position:static;inset:auto;border:0;opacity:1;display:none}
+html[data-theme] .bs-bk.hue .tt,html[data-theme] .bs-fb.hue span{text-shadow:none!important}
 html[data-theme] .bs-bk.hue .cp{background:var(--l);border-bottom:0}
 html[data-theme] .bs-bk.hue .cp .an{color:var(--c)}
+html[data-theme] :is(.bs-bk,.bs-fb).hue.dot:before{width:6px;height:6px;border-radius:50%;clip-path:none}
+html[data-theme] .bs-bk.hue.dot:before{top:13px;margin-left:-3px}
+html[data-theme] .bs-fb.hue.band:before{background:var(--l);border-right:0}
+html[data-theme] .bs-bk:is(.real,.hue) .rib{background:#c9523f}
 .bs-src{margin:10px 2px 0;font-size:12px;color:var(--sub);text-align:right}
 .bs-src a,.bs-yes{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .bs-yes{font-size:13px;color:var(--sub);margin-left:12px;display:inline-block;padding:10px 0}
