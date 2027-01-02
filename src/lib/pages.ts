@@ -1,6 +1,6 @@
 /* 필사할 쪽 (v3.12): 읽으면서 쪽수 · 간단 메모만 먼저 적어 두고, 필사를 마치면 목록에서 빠져요
  * 저장은 memos 표의 한 줄 — 종류 '필사할쪽', 내용 "11, 12쪽 간단 메모", 책ID. 앱 안에서는 독서 기록처럼 S.logs에 따로 모아요 */
-import { S, emit, book, uid, resolveId, snipPage, type Rec } from './core'
+import { S, LS, emit, book, uid, resolveId, snipPage, type Rec } from './core'
 import { queue, upsertLocal } from './store/local'
 import { isPageRow } from './logs'
 import { deleteSnip, snipFull } from './book'
@@ -66,3 +66,38 @@ export function movePages(x: OldPages): { n: number; undo: () => void } {
 }
 export const pagesCount = () => allPages().length
 export const hasOldPages = () => oldPages().length > 0
+
+/* ----- 위젯 「필사할 쪽」의 '앱으로 보내기' (v3.14) -----
+ * 주소: /?quick=pages#p=번호~책~쪽수~메모!번호~책~… (책 = 책ID, 없으면 '=제목'). 글이 서버 기록에 안 남게 # 뒤에 담아요 */
+const HASH0 = typeof location === 'undefined' ? '' : location.hash   // 앱이 켜지면서 주소가 정리되기 전에 읽어 두기
+export type SentPage = { key: string; bid: string; name: string; page: string; note: string }
+const plain = (s: unknown) => String(s || '').replace(/\s+/g, '').toLowerCase()
+export function readSent(hash = HASH0): SentPage[] {
+  const dec = (x: string) => { try { return decodeURIComponent(x || '') } catch { return '' } }
+  return (/^#p=(.+)$/.exec(hash)?.[1] || '').split('!').slice(0, 200).map(row => {
+    const [no, bk, pg, nt] = row.split('~'), named = (bk || '').startsWith('='), name = named ? dec(bk.slice(1)) : '', id = named ? '' : dec(bk), r = parsePage(dec(pg))
+    const same = named ? S.books.filter((b: Rec) => plain(b['제목']) === plain(name)) : [], b = named ? (same.length === 1 ? same[0] : null) : book(id)
+    return r && { key: [no, id || name, r.page, dec(nt)].join('|').slice(0, 300), bid: b ? b.ID : '', name: b ? b['제목'] : name || '책을 못 찾은 쪽', page: r.page, note: dec(nt).replace(/\s+/g, ' ').trim().slice(0, 120) }
+  }).filter(Boolean) as SentPage[]
+}
+const SENT_KEY = 'widget_sent_v1'
+const sentKeys = (): string[] => { try { return JSON.parse(LS.get(SENT_KEY) || '[]') || [] } catch { return [] } }
+// 새로 넣을 것 · 이미 목록에 있는 것 · 예전에 넣었거나 필사까지 마친 것으로 나누기
+export function sortSent(list: SentPage[]) {
+  const keys = new Set(sentKeys()), fresh: SentPage[] = [], have: SentPage[] = [], past: SentPage[] = [], seen = new Set<string>()
+  list.forEach(x => {
+    const k = [x.bid || x.name, x.page, x.note].join('|'), at = parsePage(x.page)!.page
+    if (seen.has(k)) return
+    seen.add(k)
+    if (x.bid && pagesOf(x.bid).some(p => p.page === at && p.note === x.note)) have.push(x)
+    else if (keys.has(x.key) || (x.bid && x.note && S.snips.some((s: Rec) => s['책ID'] === x.bid && parsePage(String(s['쪽수'] ?? ''))?.page === at && String(s['제목'] || '').trim() === x.note))) past.push(x)
+    else fresh.push(x)
+  })
+  return { fresh, have, past }
+}
+export function takeSent(list: SentPage[], where: Record<string, string>) {
+  const done = list.filter(x => x.bid || where[x.name])
+  done.forEach(x => put(x.bid || where[x.name], x.page, x.note))
+  LS.set(SENT_KEY, JSON.stringify([...new Set([...done.map(x => x.key), ...sentKeys()])].slice(0, 500)))
+  emit(); return done.length
+}

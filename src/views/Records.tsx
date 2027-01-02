@@ -14,7 +14,7 @@ import { Spine, longPress, Faint } from '../components/common'
 import { openSnipInBook, finish } from './Book'
 import { openSnipForm, type SnipPrefill } from './SnipForm'
 import { openBookForm } from './BookForms'
-import { PagesAll } from './Pages'
+import { PagesAll, openSent } from './Pages'
 import { pagesCount, hasOldPages } from '../lib/pages'
 
 S.recF = '전체'; S.recQ = ''; S.recLimit = 40; S.recSel = null; S.recDoneOpen = false
@@ -312,6 +312,6 @@ export function takeQuick(): boolean {
   const bid = q === 'snip' ? sp.get('book') : null, here = !!bid && S.view === 'book' && S.bookId === bid && !!book(bid)
   history.replaceState(Object.assign({}, history.state, { view: S.view, id: S.bookId || '' }), '', here ? '?book=' + encodeURIComponent(bid!) : location.pathname)
   if (here) { openSnipForm(null, '인용', snipFromUrl(sp)); return true }
-  if (q === 'read') openQuickRead(); else if (q === 'memo') openQuickSheet(''); else if (q === 'todo') openQuickSheet('할일'); else if (q === 'snip') quickSnip(snipFromUrl(sp)); else if (q === 'note') newNote(); else if (q === 'voice') startRecording('memo')
+  if (q === 'read') openQuickRead(); else if (q === 'memo') openQuickSheet(''); else if (q === 'todo') openQuickSheet('할일'); else if (q === 'snip') quickSnip(snipFromUrl(sp)); else if (q === 'pages') openSent(); else if (q === 'note') newNote(); else if (q === 'voice') startRecording('memo')
   return true
 }

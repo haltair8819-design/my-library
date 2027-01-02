@@ -1,7 +1,7 @@
 /* 필사할 쪽 화면 (v3.12): 책 화면의 칸 · 기록 탭 모아 보기 · 예전 쪽수 필사 옮기기 */
 import { useState } from 'react'
-import { book, type Rec } from '../lib/core'
-import { addPage, editPage, removePage, allPages, pagesOf, parsePage, pageName, pageObj, oldPages, movePages, type OldPages, type PageItem } from '../lib/pages'
+import { S, book, type Rec } from '../lib/core'
+import { addPage, editPage, removePage, allPages, pagesOf, parsePage, pageName, pageObj, oldPages, movePages, readSent, sortSent, takeSent, type OldPages, type PageItem, type SentPage } from '../lib/pages'
 import { go } from '../lib/nav'
 import { modal, closeModal, toast, toastAction } from '../lib/ui'
 import { $ } from '../lib/voice'
@@ -62,3 +62,19 @@ export function PagesAll({ q }: { q: string }) {
     {groups.map(({ b, list }) => <div className="panel2 pg-box" key={b.ID}><button type="button" className="pg-h" onClick={() => go('book', b.ID)}><b>{b['제목']}<em>{list.length}</em></b><span>책 보기 ›</span></button><Rows list={list} max={4} inBook={false} /></div>)}
     {!groups.length && <div className="empty">{terms.length ? '찾는 쪽이 없어요' : <>필사할 쪽이 없어요.<br />읽는 중인 책 화면에서 쪽수를 적어 두면 여기에 모여요.</>}</div>}</>
 }
+// 위젯에서 '앱으로 보내기'를 눌러 왔을 때: 무엇이 들어가는지 보여 주고 한 번에 넣기
+function SentSheet({ list }: { list: SentPage[] }) {
+  const { fresh, have, past } = sortSent(list), [again, setAgain] = useState(false), [where, setWhere] = useState<Record<string, string>>({})
+  const go1 = again ? [...fresh, ...past] : fresh, names = [...new Set(go1.map(x => x.name))], ready = go1.filter(x => x.bid || where[x.name]).length
+  const books = [...S.books].sort((a: Rec, b: Rec) => Number(b['상태'] === '읽는중') - Number(a['상태'] === '읽는중'))
+  const take = () => { const n = takeSent(go1, where); closeModal(); S.recF = '필사할 쪽'; S.recQ = ''; go('notes'); toast(`${n}곳을 필사할 쪽에 넣었어요`) }
+  return <><h3>위젯에서 온 필사할 쪽</h3>
+    <div className="small" style={{ lineHeight: 1.6 }}>{go1.length ? `${go1.length}곳을 앱의 ‘필사할 쪽’에 넣을게요.` : '새로 넣을 쪽이 없어요. 모두 이미 앱에 있어요.'}{have.length > 0 && go1.length > 0 && <><br />이미 목록에 있는 {have.length}곳은 뺐어요.</>}</div>
+    {names.map(n => { const rows = go1.filter(x => x.name === n), lost = !rows[0].bid
+      return <div className="panel2 pg-box" key={n}><div className="pg-h"><b>{n}<em>{rows.length}</em></b></div>
+        {lost && <select className="field" aria-label={n + ' 넣을 책'} value={where[n] || ''} onChange={e => setWhere({ ...where, [n]: e.target.value })}><option value="">어느 책인지 골라 주세요</option>{books.map((b: Rec) => <option key={b.ID} value={b.ID}>{b['제목']}</option>)}</select>}
+        {rows.map(x => <div className="pg-row" key={x.key}><div className="pg-go"><b>{pageName(x.page)}</b><Note t={x.note} /></div></div>)}</div> })}
+    {past.length > 0 && <div className="draft-note"><span>{again ? `예전에 보낸 ${past.length}곳도 넣어요` : `예전에 보냈거나 필사한 ${past.length}곳은 뺐어요`}</span><button type="button" style={{ whiteSpace: 'nowrap' }} onClick={() => setAgain(!again)}>{again ? '빼기' : '다시 넣기'}</button></div>}
+    <div className="actions"><button className="btn" onClick={closeModal}>{go1.length ? '취소' : '닫기'}</button>{go1.length > 0 && <button className="btn primary grow" disabled={!ready} onClick={take}>{ready || go1.length}곳 넣기</button>}</div></>
+}
+export function openSent() { const list = readSent(); if (list.length) modal(<SentSheet list={list} />); else toast('위젯에서 온 쪽이 없어요') }
