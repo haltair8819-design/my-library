@@ -5,6 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import webpush from 'npm:web-push@3.6.7';
 import { driveBackupFor, driveStatus, driveConnect, driveSet, driveDisconnect, driveCron } from './drive.ts';
+import { newsCron } from './news.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -538,7 +539,7 @@ async function vapidKeys(admin: any) {
   return (vapid = { pub: String(pub), priv: String(priv) });
 }
 type Push = { title: string; body: string; url?: string; tag?: string };
-// 한 사람의 모든 기기에 보내기. pref: 'due' | 'together' (기기 설정에서 끈 건 건너뜀)
+// 한 사람의 모든 기기에 보내기. pref: 'due' | 'together' | 'news' (기기 설정에서 끈 건 건너뜀)
 async function pushTo(admin: any, uid: string, msg: Push, pref?: string, errors?: string[]) {
   const keys = await vapidKeys(admin);
   const { data: subs } = await admin.from('push_subs').select('endpoint, p256dh, auth, prefs').eq('user_id', uid);
@@ -681,6 +682,7 @@ const CRON_FNS: Record<string, (admin: any, ...a: any[]) => Promise<unknown>> = 
     return { day, users: Object.keys(by).length, sent };
   },
   driveCron: async (admin: any) => driveCron(admin),
+  newsCron: async (admin: any) => newsCron(admin, pushTo),   // 짝꿍이 쓴 기록 (v3.13)
   cronBackup: async (admin: any) => {
     const { data: users } = await admin.from('profiles').select('user_id');
     const res: Row[] = [];

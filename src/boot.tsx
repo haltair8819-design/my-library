@@ -6,6 +6,7 @@ import { loadCache, refresh, flush, applyPending, splitLogs, IDB, CACHE_KEY, OUT
 import { fixOneDayLogsOnce, togetherOn } from './lib/book'
 import { patchBook } from './lib/store/local'
 import { tgRefresh } from './lib/together'
+import { openPartnerBook } from './views/Together'
 import { pushRefreshLater } from './lib/push'
 import { go, show, initNav, TOP_VIEWS, canShow, enterHooks } from './lib/nav'
 import { modal, closeModal, toast, toastAction } from './lib/ui'
@@ -77,7 +78,7 @@ async function takeShared() {
     openSnipForm(null, undefined, { text: sh.text, page: sh.page, raw: sh.raw, ai: true })
   }, sh.text && !files.length ? sh.text.slice(0, 140) : undefined)
 }
-// 알림을 눌러 열었을 때: ?book= · ?snip= · ?view=together
+// 알림을 눌러 열었을 때: ?book= · ?snip= · ?view=together (&pbook= 짝꿍 책)
 export function openAppUrl(url: string) {
   let u: URL; try { u = new URL(url, location.href) } catch { return }
   const p = u.searchParams
@@ -86,7 +87,12 @@ export function openAppUrl(url: string) {
     const snip = p.get('snip'), bk = p.get('book')
     if (snip) { if (S.snips.some((s: Rec) => s.ID === snip)) openSnipInBook(snip); else toast('그 문장을 찾지 못했어요') }
     else if (bk && book(bk)) go('book', bk)
-    else if (p.get('view') === 'together' && togetherOn()) go('together')
+    else if (p.get('view') === 'together' && togetherOn()) {
+      const pb = p.get('pbook')
+      go('together')
+      // 짝꿍이 방금 담은 책일 수 있어서 새로 받은 뒤에 열어요
+      if (pb) tgRefresh(true).then(() => { if (S.view === 'together' && (S.tg.books || []).some((b: Rec) => b.ID === pb)) openPartnerBook(pb) })
+    }
   }
   if (S.loaded) run(); else { const t = setInterval(() => { if (S.loaded) { clearInterval(t); run() } }, 300) }
 }

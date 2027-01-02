@@ -163,6 +163,7 @@ function NotifyPanel() {
     <div className={'set-card' + (on ? '' : ' dim')}>
       <SetSwitch title="반납일 알림" sub="전날 저녁 8시 · 당일 아침 8시" on={!!p.due} disabled={!on} onChange={v => pref('due', v)} />
       <SetSwitch title="짝꿍 소식" sub="내 문장에 ♡ · 한마디, 같이 읽을 책" on={!!p.together} disabled={!on} onChange={v => pref('together', v)} />
+      <SetSwitch title="짝꿍이 쓴 기록" sub="읽은 쪽수 · 새 문장 · 고친 문장을 묶어서 한 번에" on={!!p.news} disabled={!on} onChange={v => pref('news', v)} />
     </div>
     <div className="set-sec">확인</div>
     <div className="set-card">

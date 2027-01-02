@@ -5,7 +5,7 @@ import { sbq, sbFn } from './store/server'
 
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 const PUSH_PREFS_KEY = 'push_prefs_v1'
-export function pushPrefs(): Rec { try { return Object.assign({ due: true, together: true }, JSON.parse(LS.get(PUSH_PREFS_KEY) || '{}')) } catch { return { due: true, together: true } } }
+export function pushPrefs(): Rec { try { return Object.assign({ due: true, together: true, news: true }, JSON.parse(LS.get(PUSH_PREFS_KEY) || '{}')) } catch { return { due: true, together: true, news: true } } }
 export function setPushPrefs(p: Rec) { LS.set(PUSH_PREFS_KEY, JSON.stringify(p)) }
 function b64uToU8(s0: string) { let s = s0.replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); const b = atob(s); return Uint8Array.from(b, c => c.charCodeAt(0)) }
 const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise<never>((_, no) => setTimeout(() => no(new Error('앱을 한 번 닫았다가 다시 열어 주세요 (준비 중)')), 4000))])

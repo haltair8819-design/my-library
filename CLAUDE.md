@@ -62,3 +62,4 @@ React + Vite 8 + TypeScript, Tailwind v4, Supabase, Vercel 자동 배포, PWA (v
 - 서버: supabase/migrations/*.sql · supabase/functions/api/index.ts · .github/workflows (supabase.yml 자동 배포 · keepalive — main 기준이라 next에선 안 돎). 그대로 재사용
 - 환경변수(화면 노출 가능): VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_GOOGLE_CLIENT_ID(드라이브 백업)
 - 모임원 맞이(v3.5, lib/member.ts · views/Welcome.tsx): 2026-12-23 이후 가입자는 settings together · extras(할 일)=false로 시작 (도서관 수령 · 반납은 모두에게 보임, v3.5.1), 첫 안내 3장, 드라이브 자동 백업(v3.5.4: 화면에서 GIS 코드로 한 번 연결 → 서버 함수 drive.ts가 refresh token을 drive_links 표(RLS, 읽기 규칙 없음)에 보관, 예약 작업 mylib-drive가 매시간 때가 된 사람을 매일/매주 백업, 파일+구글 시트 최근 15개. 비밀값 GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET), 탈퇴(서버 함수 deleteAccount → auth 사용자 삭제, 표는 cascade)
+- 짝꿍이 쓴 기록 알림(v3.13, supabase/functions/api/news.ts): 예약 작업 mylib-news가 10분마다 newsCron을 불러요. 공개한 책 · 쪽수 · 문장을 지난 모습(private.kv `news:쓴사람:받는사람`)과 견줘 묶어서 한 번 알림, 밤 11시~아침 8시는 쉼. 끄기는 push_subs.prefs.news=false
