@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { S, LS, subscribe, getVersion, book, type View } from './lib/core'
 import { togetherOn } from './lib/book'
 import { isTree, placeName } from './lib/tree'
+import { isPaper } from './lib/paper'
 import { go, TAB_OF } from './lib/nav'
 import { R, cancelRecording, finishRecording } from './lib/voice'
 import { ModalHost, Toast, ToTop } from './components/common'
@@ -30,8 +31,9 @@ const ICONS: Record<string, React.ReactNode> = {
   graph: <svg viewBox="0 0 24 24"><path d="M11.2 4.6a8 8 0 1 0 8.9 10.9A7.2 7.2 0 0 1 11.2 4.6z" /><path d="M17.6 3.4l1.05 2.95 2.95 1.05-2.95 1.05-1.05 2.95-1.05-2.95-2.95-1.05 2.95-1.05z" /></svg>,
   more: <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>,
 }
+const NET_ICON = <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.4" /><circle cx="18" cy="8" r="2.4" /><circle cx="9" cy="18" r="2.4" /><circle cx="18" cy="18" r="1.8" /><path d="M8.2 7 15.8 7.6M7 8.3l1.4 7.4M16.4 9.8l-5.5 6.6M11.4 18h4.8" /></svg>
 const TREE_ICON = <svg viewBox="0 0 24 24"><path d="M12 21v-9M12 16.5l-3.4-2.6M12 14.5l3-2.4" /><path d="M8.2 16.6a4.3 4.3 0 0 1-2.6-7.4 4.1 4.1 0 0 1 3.2-4.6 4.2 4.2 0 0 1 6.9.3 4.1 4.1 0 0 1 2.9 4.9 4.2 4.2 0 0 1-2.9 6.8" /></svg>
-const icon = (v: View) => v === 'graph' && isTree() ? TREE_ICON : ICONS[v]
+const icon = (v: View) => v === 'graph' && isTree() ? TREE_ICON : v === 'graph' && isPaper() ? NET_ICON : ICONS[v]
 const name = (v: View, label: string) => v === 'graph' ? placeName().tab : label   // 숲 테마에서는 생각나무
 const TABS: [View, string][] = [['library', '서재'], ['notes', '기록'], ['together', '함께'], ['graph', '밤하늘'], ['more', '더보기']]
 const FAB_VIEWS = ['library', 'memo', 'notes', 'book']

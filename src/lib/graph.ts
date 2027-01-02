@@ -2,6 +2,7 @@
 import { S, book, uniq, splitKw, type Rec } from './core'
 import { splitAuthors } from './book'
 import { isTree, leafColor } from './tree'
+import { isPaper, inkColor } from './paper'
 
 // 지금 보는 것: 키워드(cur)나 책(book) 하나와 함께 고른 키워드(other), 또는 색 묶음(hl) · 저자나 개인분류(grp: 'a:이름' · 'c:이름')
 // top = 보여줄 키워드 수 (0 = 전체), au · cat = '책과 주제'에 저자 · 개인분류 점도 넣기. 그리는 일은 sky.ts
@@ -9,7 +10,7 @@ type GState = { mode: 'topic' | 'book'; top: number; cur: string; other: string;
 export const G: GState = { mode: 'topic', top: 10, cur: '', other: '', book: '', hl: null, grp: '', opt: { au: false, cat: false }, q: '', period: { y: '', m: '' } }
 // 밤하늘에서 잘 보이는 주제 8색 (묶음 크기 순서대로), 그 밖은 회색
 const NIGHT = ['#7db4f5', '#f2a06f', '#5fd0a0', '#f0c24f', '#f09dbd', '#8bd06a', '#b3a8f5', '#f08a86']
-export const clusterColor = (i: number | undefined) => isTree() ? leafColor(i) : (i != null && NIGHT[i]) || '#9fb0c6'
+export const clusterColor = (i: number | undefined) => isTree() ? leafColor(i) : isPaper() ? inkColor(i) : (i != null && NIGHT[i]) || '#9fb0c6'
 
 /* 기간 고르기 (v2.12.1): 전체 · 연도 · 월 — 그 책을 읽은 때(완독일, 없으면 시작일) 기준
  * 날짜가 없는 책은 기간을 고르면 빠지고, 지금 읽는 중인 책은 '지금 읽는 중' 칸에 따로 */

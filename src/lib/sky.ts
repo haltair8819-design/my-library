@@ -5,6 +5,7 @@ import { G, topicData, gSnips, around, pairCount, groups, clusterColor, type Top
 
 import { seeded, soft } from './draw'
 import * as tree from './tree'
+import * as paper from './paper'
 
 // k 키워드 · b 책 · a 저자 · c 개인분류
 export type Kind = 'k' | 'b' | 'a' | 'c'
@@ -18,6 +19,7 @@ let cv: HTMLCanvasElement | null = null, g: CanvasRenderingContext2D, glass: () 
 let W = 0, H = 0, raf = 0, drag = false, bg: HTMLCanvasElement | null = null, halo: HTMLCanvasElement | null = null
 let N = new Map<string, Node>(), E: Edge[] = []
 let wood = false, limbs: tree.Limb<Node>[] = [], puffs: tree.Puff[] = [], grown = 0, soil = { x: 0, y: 0 }   // 숲 테마: 나무 한 그루
+let sheet = false, boxed = false, C: paper.Cell = { s: 20, h: 29 }   // 원고지 테마: 칸에 적기 (boxed = 이름이 칸 안에)
 let home = 1   // 전체가 다 들어오는 배율 (키워드가 많으면 넓게 펼치고 멀리서 봐요)
 let cam = { x: 0, y: 0, z: 1 }, to = { ...cam }
 const focused = () => !!(G.cur || G.book)
@@ -68,6 +70,7 @@ export function build() {
   const T: Topic = topicData(), old = N, ids = new Map<string, Node>(), L: Node[] = [], top = G.top as number, foc = focused()
   const gh = glass()?.offsetHeight || 70, head = 62, foot = gh + 22
   wood = tree.isTree(); limbs = []; puffs = []; grown = still ? 1 : 0
+  sheet = paper.isPaper(); boxed = sheet && (foc || top !== 0); C = paper.cell(small(), !foc && top > 10)
   const A = { w: W - (small() ? 76 : 150), h: Math.max(160, H - head - foot), cx: small() ? -20 : -10, cy: (head - foot) / 2 }
   if (wood) { const side = small() && !foc ? G.mode === 'book' ? 84 : 54 : small() ? 26 : 120; A.w = Math.min(W - side, 940); A.cx = small() && !foc ? 13 - side / 2 : 0; A.h += small() ? 6 : 18 }
   // 가지 뻗기 + 둘레 잔잎
@@ -84,13 +87,17 @@ export function build() {
   const add = (kind: Kind, ref: string, n: number, main = false) => {
     const id = kind + ':' + ref, o = old.get(id)
     if (ids.has(id) && ids.get(id)!.live) return ids.get(id)!
-    const r = kind === 'a' || kind === 'c' ? 13 + Math.min(9, n * 1.5) : kind === 'b' ? (big ? 21 : small() ? 33 : 40) : stars ? (1.9 + Math.sqrt(n / mxc) * 7.5) * (small() ? .8 : 1) : !foc && top === 0 ? 6 + Math.sqrt(n / mxc) * 34 : Math.max(small() ? 17 : 18, (17 + Math.sqrt(n / mxc) * 23) * sc)
+    const r = sheet && !stars && kind === 'k' ? (boxed ? 5 + Math.sqrt(n / mxc) * (small() ? 9 : 12) : 4 + Math.sqrt(n / mxc) * 14) * (foc ? 1.25 : 1) : sheet && stars ? 1.8 + Math.sqrt(n / mxc) * (small() ? 7 : 10) : kind === 'a' || kind === 'c' ? 13 + Math.min(9, n * 1.5) : kind === 'b' ? (big ? 21 : small() ? 33 : 40) : stars ? (1.9 + Math.sqrt(n / mxc) * 7.5) * (small() ? .8 : 1) : !foc && top === 0 ? 6 + Math.sqrt(n / mxc) * 34 : Math.max(small() ? 17 : 18, (17 + Math.sqrt(n / mxc) * 23) * sc)
     const v: Node = { id, kind, ref, label: kind === 'b' ? bookLabel(ref) : ref, col: kind === 'k' ? clusterColor(T.clusterOf[ref]) : kind === 'a' ? '#f0a38c' : kind === 'c' ? '#8fd6c6' : '#e9e3d6', n, r, x: o ? o.x : NaN, y: o ? o.y : NaN, a: o ? o.a : 0, tx: 0, ty: 0, main, live: true, star: stars }
     ids.set(id, v); L.push(v); return v
   }
   E = []
   // 넓게 펼칠 때: 원들이 다 들어갈 만큼 자리를 늘리고 그만큼 멀리서 보기
   const spread = (pin?: Node) => {
+    if (boxed) {   // 칸에 적은 이름까지 들어갈 만큼 벌려요
+      const R = L.map(v => v.r), Q = L.map(v => paper.area(v, C)), f = Math.max(1, Math.sqrt(Q.reduce((n, q) => n + (2 * q.w + 14) * (q.up + q.down + 14), 0) * 2 / (A.w * A.h)))
+      L.forEach((v, i) => { v.r = Math.max(Q[i].w, (Q[i].up + Q[i].down) / 2) * .85 }); settle(L, E, A.w * f, A.h * f, pin); L.forEach((v, i) => { v.r = R[i] }); home = 1 / f; A.w *= f; A.h *= f; A.cx *= f; A.cy *= f; return
+    }
     const f = big ? Math.max(1, Math.sqrt(L.reduce((n, v) => n + (2 * v.r + 18) ** 2, 0) * 1.5 / (A.w * A.h))) : 1
     settle(L, E, A.w * f, A.h * f, pin); home = 1 / f; A.cx *= f; A.cy *= f
   }
@@ -104,7 +111,7 @@ export function build() {
     })
     limbs.push({ p: [0, A.h / 2 + 4], c: [3, A.h * .4], q: [0, c.ty], w0: small() ? 26 : 36, w1: small() ? 18 : 24 })
   } else if (foc) {
-    const c = G.book ? add('b', G.book, 0, true) : add('k', G.cur, T.cnt[G.cur] || 0, true); c.r = Math.max(c.r, small() ? 36 : 46)
+    const c = G.book ? add('b', G.book, 0, true) : add('k', G.cur, T.cnt[G.cur] || 0, true); if (!sheet || c.kind === 'b') c.r = Math.max(c.r, small() ? 36 : 46)
     around().forEach(({ k, c: n }, j) => {
       const v = add('k', k, T.cnt[k] || 0), a = [-.85, 2.3, -2.3, .85, 3.1416, 0][j], rx = Math.min(A.w / 2 - v.r, 270), ry = Math.min(A.h / 2 - v.r, 190)
       v.tx = Math.cos(a) * rx * (Math.abs(Math.sin(a)) > .1 ? .92 : 1); v.ty = Math.max(-ry, Math.min(ry, Math.sin(a) * ry * 1.25)); E.push({ a: c, b: v, c: n })
@@ -113,7 +120,8 @@ export function build() {
     const R = (top ? T.ranked.slice(0, top) : T.ranked).map((k, i) => add('k', k, T.cnt[k], i === 0))
     if (top) {
       const all: Edge[] = []; for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const c = pairCount(T, R[i].ref, R[j].ref); if (c) all.push({ a: R[i], b: R[j], c }) }
-      E = all.filter(e => e.c >= (top > 10 ? 3 : 2)); if (E.length < R.length) E = all   // 기록이 적을 때는 한 번 이어진 것도
+      E = all.filter(e => e.c >= (top > 10 ? 3 : 2)); if (E.length < R.length) E = all
+      if (sheet) { const k = new Map<Node, number>(); E = E.sort((a, b) => b.c - a.c).filter(e => { const x = k.get(e.a) || 0, y = k.get(e.b) || 0; if (x >= 4 && y >= 4 || x >= 7 || y >= 7) return false; k.set(e.a, x + 1); k.set(e.b, y + 1); return true }) }   // 기록이 적을 때는 한 번 이어진 것도
       if (wood) {
         const f = Math.max(1, Math.sqrt(R.reduce((n, v) => n + (2 * v.r + 15) ** 2, 0) * 1.5 / (A.w * A.h * .64))), w = A.w * f, h = A.h * f
         tree.crown(R, n => T.clusterOf[n.ref], w, h); branch(byTopic(R), w, h, Math.sqrt(w * h / R.length) * .44); home = 1 / f; A.cx *= f; A.cy *= f; A.h = h
@@ -145,6 +153,7 @@ export function build() {
     const mv = (p: P2): P2 => [p[0] + A.cx, p[1] + A.cy]; limbs.forEach(b => { b.p = mv(b.p); b.c = mv(b.c); b.q = mv(b.q) }); puffs.forEach(p => { p.x += A.cx; p.y += A.cy })
   }
   for (const v of L) { v.tx += A.cx; v.ty += A.cy; if (isNaN(v.x)) { v.x = v.tx * .8; v.y = v.ty * .8 } }
+  if (boxed) { paper.sit(L, C, A.cx - A.w / 2, A.cx + A.w / 2, A.cy - A.h / 2, A.cy + A.h / 2); for (const v of L) if (!old.has(v.kind + ':' + v.ref)) { v.x = A.cx + (v.tx - A.cx) * .85; v.y = A.cy + (v.ty - A.cy) * .85 } }
   for (const [id, o] of old) if (!ids.has(id) && o.a > .02) { o.live = false; ids.set(id, o) }
   N = ids; to = { x: 0, y: 0, z: home }; kick()
 }
@@ -154,6 +163,7 @@ function sky() {
   const r = seeded(53), gs = () => Math.sqrt(-2 * Math.log(r())) * Math.cos(6.283 * r()), d = dpr()
   bg = document.createElement('canvas'); bg.width = W * d; bg.height = H * d
   const x = bg.getContext('2d')!; x.scale(d, d)
+  if (paper.isPaper()) return   // 원고지는 그릴 때마다 칸을 그려요
   if (tree.isTree()) { tree.forest(x, W, H, () => { if (cv && tree.isTree()) { sky(); kick() } }); return }
   const q = x.createLinearGradient(0, 0, W * .35, H); q.addColorStop(0, '#0a1629'); q.addColorStop(.55, '#122848'); q.addColorStop(1, '#0c1c33'); x.fillStyle = q; x.fillRect(0, 0, W, H)
   const A = [W * 1.05, -H * .04], Z = [-W * .05, H * .86], l = Math.hypot(Z[0] - A[0], Z[1] - A[1]), nx = -(Z[1] - A[1]) / l, ny = (Z[0] - A[0]) / l, T = Math.min(W, H) * .2
@@ -182,7 +192,7 @@ function drawMark(n: Node, x: number, y: number, r: number) {   // 저자 = 마�
   g.closePath(); g.fill(); g.lineWidth = 1.2; g.strokeStyle = '#ffffffa0'; g.stroke()
 }
 function drawBook(n: Node, x: number, y: number, r: number) {
-  const w = r * 1.5, h = r * 2; g.fillStyle = n.main ? '#f7e8c9' : '#e9e3d6'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, [2, 5, 5, 2]); g.fill(); g.fillStyle = '#0000001f'; g.fillRect(x - w / 2, y - h / 2, Math.min(4, w * .12), h); if (r < 26) return
+  const w = r * 1.5, h = r * 2, B = sheet ? paper.look() : null; g.fillStyle = B ? B.book : n.main ? '#f7e8c9' : '#e9e3d6'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, [2, 5, 5, 2]); g.fill(); if (B) { g.strokeStyle = B.on; g.lineWidth = n.main ? 1.8 : .9; g.stroke() } g.fillStyle = B ? B.on : '#0000001f'; g.fillRect(x - w / 2, y - h / 2, Math.min(4, w * .12), h); if (r < 26) return
   const f = Math.max(10.5, Math.min(13, r * .29)), ln = ['']; g.font = `700 ${f}px ${SERIF}`
   const fit = (q: string) => g.measureText(q).width <= w - 12
   for (const wd of (n.label.replace(/\s*[(:].*/, '') || n.label).split(' ')) {
@@ -190,7 +200,7 @@ function drawBook(n: Node, x: number, y: number, r: number) {
     if (ln[l]) ln.push(''); for (const c of wd) { if (!fit(ln[ln.length - 1] + c)) ln.push(''); ln[ln.length - 1] += c }
   }
   const m = ln.slice(0, 4); if (ln.length > 4) m[3] = m[3].slice(0, -1) + '…'
-  g.fillStyle = '#26334a'; m.forEach((q, i) => g.fillText(q.trim(), x + 2, y + (i - (m.length - 1) / 2) * f * 1.3))
+  g.fillStyle = B ? B.bookT : '#26334a'; m.forEach((q, i) => g.fillText(q.trim(), x + 2, y + (i - (m.length - 1) / 2) * f * 1.3))
 }
 // 별 하나: 주제 색 빛무리 + 하얀 심지 + (큰 별은) 네 갈래 빛살. 같은 주제라도 별마다 색이 조금씩 달라요
 const STARS = new Map<string, HTMLCanvasElement>()
@@ -209,10 +219,17 @@ function starPic(col: string, tint: number, spike: boolean) {
 function drawStar(n: Node, x: number, y: number) {
   let h = 7; for (const c of n.ref) h = (h * 31 + c.charCodeAt(0)) >>> 0
   const r = n.r * Math.sqrt(cam.z), R = r * 5.4; if (wood) { tree.smallLeaf(g, n.ref, n.col, n.main, x, y, r); return }
+  if (sheet) { paper.drop(g, n.col, x, y, r); return }
   g.globalCompositeOperation = 'screen'
   g.drawImage(starPic(n.main ? '#ffe3a6' : n.col, [-.1, 0, .2][h % 3], n.r > 3.6), x - R, y - R, R * 2, R * 2); g.globalCompositeOperation = 'source-over'
 }
 function drawKw(n: Node, x: number, y: number, r: number) {
+  if (sheet) {
+    const P = paper.look(), s = C.s * cam.z; paper.drop(g, n.col, x, y, r); if (!boxed) return
+    const top = y + r + 5 * cam.z, w = paper.letters(n.label).length * s; paper.written(g, P, n.label, x, top, s, n.main || n.n > 60, SERIF)
+    if (n.main || (focused() && n.ref === G.other)) paper.circled(g, P, x, top + s / 2, w / 2 + s * .42, s * .82)
+    return
+  }
   if (r < 8 && !n.main && wood) { tree.smallLeaf(g, n.ref, n.col, false, x, y, r); return }
   if (r < 11 && !n.main && !wood) { g.fillStyle = n.col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); return }
   if (wood) tree.bigLeaf(g, n.ref, n.col, n.main, x, y, r)
@@ -249,7 +266,7 @@ function frame() {
   }
   const d = dpr(), z = cam.z, foc = focused(), mx = Math.max(1, ...E.map(x => x.c)), lab: [number, number, number, number][] = []
   const grp = G.grp && N.get(G.grp), near = grp ? new Set<Node>([grp, ...E.flatMap(x => x.a === grp ? [x.b] : x.b === grp ? [x.a] : [])]) : null, pickd = G.hl != null || !!near
-  g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.drawImage(bg, 0, 0, W, H); g.lineCap = 'round'
+  g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; const Q = paper.look(); if (sheet) paper.grid(g, Q, C, W, H, x => W / 2 + (x - cam.x) * z, y => H / 2 + (y - cam.y) * z, z); else g.drawImage(bg, 0, 0, W, H); g.lineCap = 'round'
   const P = tree.look(); if (wood) { if (grown < 1) { grown = Math.min(1, grown + .05); mv += 1 } drawTree(P, foc, near) }
   for (const x of E) {
     if (wood) {   // 나무: 이어진 것은 가지로 이미 보여서, 가운데 하나를 볼 때는 숫자만 · 책과 주제에서는 가는 덩굴로
@@ -261,20 +278,23 @@ function frame() {
     }
     const a = at(x.a), b = at(x.b), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ra = x.a.r * z / l, rb = x.b.r * z / l; if (ra + rb >= 1) continue
     const on = foc && (!G.other || x.b.ref === G.other), h = x.c / mx; g.globalAlpha = Math.min(x.a.a, x.b.a) * (foc ? on ? .75 : .18 : pickd ? (near ? x.a === grp || x.b === grp : lit(x.a, near) && lit(x.b, near)) ? .7 : .05 : x.a.star ? .2 + h * .25 : .13 + h * .5)
-    g.strokeStyle = foc || h > .5 ? '#efdcb4' : '#cfdcec'; g.lineWidth = x.a.star ? .8 : foc ? 1 + h * 2.6 : .8 + h * 1.8
+    if (sheet) g.globalAlpha = Math.min(x.a.a, x.b.a) * (foc ? on ? .8 : .22 : pickd ? g.globalAlpha > .5 ? .85 : .1 : x.a.star ? .45 : .75)
+    g.strokeStyle = sheet ? foc || (pickd && g.globalAlpha > .5) ? Q.on : Q.line : foc || h > .5 ? '#efdcb4' : '#cfdcec'; g.lineWidth = x.a.star ? .8 : foc ? 1 + h * 2.6 : .8 + h * 1.8
     const A: P2 = [a[0] + (b[0] - a[0]) * ra, a[1] + (b[1] - a[1]) * ra], Z: P2 = [b[0] - (b[0] - a[0]) * rb, b[1] - (b[1] - a[1]) * rb]
-    g.beginPath(); g.moveTo(...A); g.lineTo(...Z); g.stroke(); if (foc) lab.push([(A[0] + Z[0]) / 2, (A[1] + Z[1]) / 2, x.c, on ? x.b.a : .3 * x.b.a])
+    if (sheet) paper.pen(g, A, Z, x.a.ref + x.b.ref); else { g.beginPath(); g.moveTo(...A); g.lineTo(...Z); g.stroke() }
+    if (foc) lab.push([(A[0] + Z[0]) / 2, (A[1] + Z[1]) / 2, x.c, on ? x.b.a : .3 * x.b.a])
   }
   g.textAlign = 'center'; g.textBaseline = 'middle'
-  for (const [x, y, c, a] of lab) { g.globalAlpha = a; g.font = `600 12px ${SANS}`; const w = g.measureText(String(c)).width + 12; g.fillStyle = wood ? P.chip : '#132845'; g.beginPath(); g.roundRect(x - w / 2, y - 9.5, w, 19, 9.5); g.fill(); g.fillStyle = wood ? P.chipT : '#f7e4bd'; g.fillText(String(c), x, y + .5) }
+  for (const [x, y, c, a] of lab) { g.globalAlpha = a; g.font = `600 12px ${SANS}`; const w = g.measureText(String(c)).width + 12; g.fillStyle = wood ? P.chip : sheet ? Q.chip : '#132845'; g.beginPath(); g.roundRect(x - w / 2, y - 9.5, w, 19, 9.5); g.fill(); if (sheet) { g.strokeStyle = Q.line; g.lineWidth = 1; g.stroke() } g.fillStyle = wood ? P.chipT : sheet ? Q.on : '#f7e4bd'; g.fillText(String(c), x, y + .5) }
   const names: [Node, number, number, number][] = []
   for (const n of [...N.values()].reverse()) {
     const [x, y] = at(n), r = n.r * z; if (x < -80 || y < -80 || x > W + 80 || y > H + 80) continue
-    if (n.main && halo && !n.star && !wood) { g.globalAlpha = .42 * n.a; const q = r * 2.5; g.drawImage(halo, x - q, y - q, q * 2, q * 2) }
+    if (n.main && halo && !n.star && !wood && !sheet) { g.globalAlpha = .42 * n.a; const q = r * 2.5; g.drawImage(halo, x - q, y - q, q * 2, q * 2) }
     g.globalAlpha = n.a * (foc && G.other && !n.main && n.ref !== G.other ? .45 : pickd && !lit(n, near) ? .16 : 1)
     if (n.star) drawStar(n, x, y); else if (n.kind === 'b') drawBook(n, x, y, r); else if (n.kind === 'k') drawKw(n, x, y, r); else drawMark(n, x, y, r)
     if (n.star) { if (!pickd || lit(n, near)) names.push([n, x, y, n.r * Math.sqrt(z) * 1.3 + 1]) }
-    else if (r < (n.kind === 'b' ? 26 : n.kind === 'k' ? 11 : 999) && (!pickd || lit(n, near))) names.push([n, x, y, r])
+    else if (boxed && n.kind === 'k') continue
+    else if (r < (n.kind === 'b' ? 26 : n.kind === 'k' ? sheet ? 999 : 11 : 999) && (!pickd || lit(n, near))) names.push([n, x, y, r])
   }
   // 작은 점의 이름은 아래에: 저자 · 개인분류, 문장이 많은 키워드 순으로, 겹치면 건너뛰기 (확대하면 더 보여요)
   const boxes: number[][] = [], pri = (n: Node) => (n.kind === 'a' || n.kind === 'c' ? 1e5 : n.kind === 'b' ? (near ? 1e4 : 0) : 1e3) + n.n
@@ -284,7 +304,7 @@ function frame() {
     const star = n.star, t = n.label.length > 13 ? n.label.slice(0, 12) + '…' : n.label, f = n.kind === 'b' ? 10.5 : star ? Math.min(15, 10.5 + n.r * .45) : 12; g.font = star ? `${n.r > 3.6 || wood ? 700 : 400} ${f}px ${SERIF}` : `600 ${f}px ${SANS}`
     const w = g.measureText(t).width, Y = y + r + f * .5 + 4, box = [x - w / 2 - 3, Y - f * .6 - 1, x + w / 2 + 3, Y + f * .6 + 1]
     if (boxes.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) return
-    boxes.push(box); room--; g.globalAlpha = n.a; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = wood ? P.halo : '#0e1e38'; g.strokeText(t, x, Y); g.fillStyle = wood ? P.label : n.kind === 'b' ? '#d9d3c5' : n.kind === 'k' ? '#eef1f6' : n.col; g.fillText(t, x, Y)
+    boxes.push(box); room--; g.globalAlpha = n.a; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = wood ? P.halo : sheet ? Q.paper : '#0e1e38'; g.strokeText(t, x, Y); g.fillStyle = wood ? P.label : sheet ? n.kind === 'b' ? Q.sub : Q.ink : n.kind === 'b' ? '#d9d3c5' : n.kind === 'k' ? '#eef1f6' : n.col; g.fillText(t, x, Y)
   })
   g.globalAlpha = 1; if (mv > .05 || drag) raf = requestAnimationFrame(frame)
 }
@@ -299,7 +319,7 @@ export const zoomBy = (f: number) => zoomAt(f, W / 2, H / 2)
 export function fit() { to = { x: 0, y: 0, z: home }; kick() }
 function hit([X, Y]: P2) {
   let m: Node | null = null, b = 1e9
-  for (const n of N.values()) if (n.live) { const [x, y] = at(n), d = Math.hypot(x - X, y - Y); if (d < (n.star ? n.r * 1.6 : n.r * cam.z) + (n.star ? 9 : 7) && d < b) { b = d; m = n } }
+  for (const n of N.values()) if (n.live) { const [x, y] = at(n), in2 = boxed && n.kind === 'k' && Math.abs(x - X) < paper.letters(n.label).length * C.s * cam.z / 2 + 4 && Y > y && Y < y + (n.r + 5 + C.s) * cam.z + 5, d = in2 ? 0 : Math.hypot(x - X, y - Y); if ((in2 || d < (n.star ? n.r * 1.6 : n.r * cam.z) + (n.star ? 9 : 7)) && d < b) { b = d; m = n } }
   return m
 }
 /** 화면에 붙이기. onTap: 누른 것, 빈 곳이면 null. 원을 끌면 그 원만, 빈 곳을 끌면 전체가 움직여요 */

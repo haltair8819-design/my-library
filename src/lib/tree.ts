@@ -1,11 +1,12 @@
 /* 생각나무 (v3.8): 숲 테마에서는 밤하늘 대신 나무 한 그루 — 주제 = 가지, 키워드 = 잎
  * 자리 잡기 · 가지 뻗기 · 잎 그리기만 여기에. 움직임 · 손가락은 sky.ts와 함께 써요 */
 import { seeded, soft } from './draw'
+import { isPaper } from './paper'
 
 export const isTree = () => document.documentElement.dataset.theme === 'classic'
 const dark = () => document.documentElement.dataset.mode === 'dark'
-/** 메뉴 · 화면 제목 · 그림 속 문구 (테마에 따라 밤하늘 / 생각나무) */
-export const placeName = () => isTree() ? { tab: '생각나무', title: '나의 생각나무', cap: '읽을수록 자라는 나무', fill: '나무가 자라요' } : { tab: '밤하늘', title: '나의 밤하늘', cap: '읽을수록 밝아지는 밤', fill: '밤하늘이 채워져요' }
+/** 메뉴 · 화면 제목 · 그림 속 문구 (테마에 따라 연결망 / 생각나무 / 밤하늘) */
+export const placeName = () => isTree() ? { tab: '생각나무', title: '나의 생각나무', cap: '읽을수록 자라는 나무', fill: '나무가 자라요' } : isPaper() ? { tab: '연결망', title: '독서 연결망', cap: '읽을수록 이어지는 생각', fill: '원고지가 채워져요' } : { tab: '밤하늘', title: '나의 밤하늘', cap: '읽을수록 밝아지는 밤', fill: '밤하늘이 채워져요' }
 // 잎 색 8가지 (주제 크기 순서대로), 그 밖은 회녹색
 const LEAF = ['#5c8c4a', '#c8793c', '#3c8577', '#b8922c', '#b8607a', '#7c923c', '#7b6ca3', '#b25142']
 export const leafColor = (i: number | undefined) => (i != null && LEAF[i]) || '#87907a'
