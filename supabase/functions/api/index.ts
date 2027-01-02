@@ -433,7 +433,9 @@ async function nlLookup(isbn: string) {
  * 사진이 없는 책도 대체 그림 주소가 와서, 진짜 책등인지는 화면에서 그림 모양(세로로 긴지)을 보고 가려요 */
 async function spineOne(key: string, isbn: string): Promise<[string, string] | null | undefined> {
   try {
-    const res = await fetch('https://apis.yes24.com/v1/goods/itemDetail?searchType=ISBN13&query=' + isbn, { headers: { 'X-Api-Key': key }, signal: AbortSignal.timeout(8000) });
+    const get = () => fetch('https://apis.yes24.com/v1/goods/itemDetail?searchType=ISBN13&query=' + isbn, { headers: { 'X-Api-Key': key }, signal: AbortSignal.timeout(8000) });
+    let res = await get();
+    if (res.status === 429) { await new Promise(ok => setTimeout(ok, 1200 + Math.random() * 1500)); res = await get(); }   // 여럿이 한꺼번에 열었을 때
     if (res.status === 401 || res.status === 403) throw new Error('예스24 키가 맞지 않아요');
     if (res.status === 429 || res.status >= 500) return undefined;   // 잠시 뒤 다시
     const it = (((await res.json()).data || {}).items || [])[0];
@@ -451,6 +453,22 @@ async function spines(isbns: unknown) {
     if (i + 8 < list.length) await new Promise(ok => setTimeout(ok, Math.max(0, 1000 - (Date.now() - t))));
   }
   return { ready: true, out };
+}
+/* 표지 그림을 그대로 전달 (책등 색을 뽑을 때만, 저장 안 함). 표지를 주는 곳만 허용해요 */
+const COVER_HOSTS = /^https:\/\/(t1\.daumcdn\.net|[a-z0-9-]+\.kakaocdn\.net|image\.yes24\.com|([a-z0-9-]+\.)?nl\.go\.kr|books\.google\.com)\//i;
+async function covers(urls: unknown) {
+  const list = uniq((Array.isArray(urls) ? urls : []).map(u => String(u).replace(/^http:/, 'https:'))).filter(u => COVER_HOSTS.test(u)).slice(0, 12);
+  const out: Record<string, string> = {};
+  await Promise.all(list.map(async u => {
+    try {
+      const r = await fetch(u, { redirect: 'error', signal: AbortSignal.timeout(8000) }), t = (r.headers.get('content-type') || '').split(';')[0];
+      if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(t)) return;
+      const b = new Uint8Array(await r.arrayBuffer()); if (b.length > 1_500_000) return;
+      let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
+      out[u] = `data:${t};base64,${btoa(s)}`;
+    } catch { /* 못 받은 표지는 건너뛰기 */ }
+  }));
+  return out;
 }
 async function googlePages(isbn: string) {
   try {
@@ -676,7 +694,7 @@ const FNS: Record<string, (ctx: Ctx, ...a: any[]) => Promise<unknown>> = {
   ping: async () => ({ ok: true }),
   askAssistant, suggestKeywords, autoKeywords, suggestTitle,   // scanPage(사진 필사)는 v2.15에서 뺐어요 (AI 사용량)
   noteAssist, transcribeAudio, bookSearch, bookDetail,
-  spines: (_ctx: Ctx, isbns: unknown) => spines(isbns),
+  spines: (_ctx: Ctx, isbns: unknown) => spines(isbns), covers: (_ctx: Ctx, urls: unknown) => covers(urls),
   pushKey, pushTest, notify, backupNow, deleteAccount,
   // 구글 드라이브 자동 백업 (v3.5.4)
   driveStatus: (ctx: Ctx) => driveStatus(adminClient(), ctx.uid),

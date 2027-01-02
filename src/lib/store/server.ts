@@ -254,7 +254,7 @@ const SB_FNS: Record<string, (...a: any[]) => Promise<any>> = {
   saveNote: sbSaveNote, deleteNote: sbDeleteNote, getNoteVersions: sbNoteVersions,
   saveSettings: sbSaveSettings, getSettings: async () => (await sbSync('')).settings, renameKeyword: sbRenameKeyword,
 }
-;['askAssistant', 'suggestKeywords', 'autoKeywords', 'scanPage', 'suggestTitle', 'noteAssist', 'transcribeAudio', 'bookSearch', 'bookDetail', 'spines',
+;['askAssistant', 'suggestKeywords', 'autoKeywords', 'scanPage', 'suggestTitle', 'noteAssist', 'transcribeAudio', 'bookSearch', 'bookDetail', 'spines', 'covers',
   'pushTest', 'backupNow', 'listBackups', 'getBackup']
   .forEach(fn => { SB_FNS[fn] = (...args: unknown[]) => sbFn(fn, args) })
 

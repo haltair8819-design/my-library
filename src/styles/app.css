@@ -1095,6 +1095,12 @@ html[data-mode="dark"] .bs-sw button.on{color:#1A1B30}
 .bs-bk.real:after{content:'';position:absolute;inset:0;border:0;opacity:1;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.16),rgba(255,255,255,.12) 14%,transparent 34%,transparent 70%,rgba(0,0,0,.15));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16)}
 .bs-fb.real img{position:absolute;left:50%;top:50%;max-width:none;transform:translate(-50%,-50%) rotate(-90deg)}
 .bs-fb.real:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(255,255,255,.14),transparent 30%,transparent 70%,rgba(0,0,0,.16));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16)}
+.bs-bk.hue .an{color:var(--c)}
+html[data-theme] :is(.bs-bk,.bs-fb).hue{background:var(--b)!important}
+html[data-theme] .bs-bk.hue:after{display:none}
+html[data-theme] .bs-bk.hue .tt,html[data-theme] .bs-fb.hue span{text-shadow:none}
+html[data-theme] .bs-bk.hue .cp{background:var(--l);border-bottom:0}
+html[data-theme] .bs-bk.hue .cp .an{color:var(--c)}
 .bs-src{margin:10px 2px 0;font-size:12px;color:var(--sub);text-align:right}
 .bs-src a,.bs-yes{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .bs-yes{font-size:13px;color:var(--sub);margin-left:12px;display:inline-block;padding:10px 0}

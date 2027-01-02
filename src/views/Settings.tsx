@@ -114,7 +114,7 @@ function DesignPanel() {
       <h4 style={{ marginTop: 18 }}>포인트 색 <span className="small">버튼 · 강조 색만 바꿔요</span></h4>
       <div className="acc-row">{ACCENTS.map(([c, n]) => <button key={n} className={'acc ' + (d.accent === c ? 'on' : '')} onClick={() => set('accent', c)} title={n} aria-label={n}>
         <i style={c ? { background: c } : { background: 'linear-gradient(135deg,#ddd 50%,#999 50%)' }} /><span>{n}</span></button>)}</div></div>
-    <div className="set-card"><SetSwitch title="실제 책등 사진" sub="책장에 진짜 책등 사진을 꽂아요. 사진이 없는 책은 색 책등으로 보여요. (예스24 제공)" on={realOn()} onChange={v => { setReal(v); toast(v ? '실제 책등으로 꽂을게요' : '색 책등으로 꽂을게요') }} /></div>
+    <div className="set-card"><SetSwitch title="실제 책등 사진" sub="책장에 진짜 책등 사진을 꽂아요. 사진이 없는 책은 표지 색으로 만들어 꽂아요. (예스24 제공)" on={realOn()} onChange={v => { setReal(v); toast(v ? '실제 책등으로 꽂을게요' : '색 책등으로 꽂을게요') }} /></div>
     <div className="set-card"><SetSwitch title="다 읽은 책 달마다 쌓기" sub="책장에서 다 읽은 책을 눕혀 달마다 한 더미씩 쌓아요. 끄면 모두 세워서 꽂아요." on={pileOn()} onChange={v => { setPile(v); toast(v ? '다 읽은 책을 달마다 쌓을게요' : '모두 세워서 꽂을게요') }} /></div>
     <div className="set-card set-pad"><h4>화면 모양 <span className="small">이 기기에만 · 누르면 바로 바뀌어요</span></h4>
       <div className="seg mode-seg">{LAYOUTS.map(([k, t]) => <button key={k} className={curLayout() === k ? 'on' : ''} onClick={() => { setLayout(k); emit(); toast(k === 'auto' ? '화면 폭에 맞춰 PC · 모바일로 바뀌어요' : t + '로 볼게요') }}>{t}</button>)}</div>
