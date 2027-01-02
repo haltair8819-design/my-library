@@ -3,6 +3,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LS, emit, snipsOf, platOf, progressOf, bookTones, type Rec } from '../lib/core'
 import { go } from '../lib/nav'
+import { realOn, useReal, type Real } from '../lib/spines'
 
 /* ===== 보기 방식 ===== */
 export const shelfOn = () => LS.get('lib_view') === 'shelf'
@@ -51,8 +52,8 @@ function skin(b: Rec) {
 }
 const pages = (b: Rec) => Number(b['분량']) || 0
 type Pg = (b: Rec) => number   // 쪽수가 없으면 평균으로 그리기
-const thick = (n: number) => Math.round(Math.min(110, 7 + n * .088))
-const tall = (b: Rec) => 190 + (seed(b) >>> 5) % 5 * 7
+const thick = (n: number) => realOn() ? Math.round(Math.max(15, Math.min(70, 5 + n * .052))) : Math.round(Math.min(110, 7 + n * .088))   // 실제 책등 옆에서는 진짜 두께에 가깝게
+const tall = (b: Rec) => (realOn() ? 216 : 190) + (seed(b) >>> 5) % 5 * 7
 // 글쓴이는 한 사람만, 긴 이름은 마지막 낱말만
 function author(b: Rec) {
   const a = str(b['저자']).split(',')[0].replace(/ 외$/, '').replace(/\(.*/, '').trim()
@@ -75,7 +76,7 @@ function halves(ws: string[]): [string[], string[], number] {
   return best
 }
 const Col = ({ ws, cls }: { ws: string[]; cls: string }) => <span className={cls}>{ws.map((w, i) => [i ? <u key={'u' + i} /> : null, ...[...w].map((c, j) => <b key={i + '-' + j}>{c}</b>)])}</span>
-type SpineProps = { b: Rec; n: number; open: boolean; lean: boolean; onPick: (id: string) => void }
+type SpineProps = { b: Rec; n: number; on: boolean; real?: Real; open: boolean; lean: boolean; onPick: (id: string) => void }
 function Spine({ b, n, open, lean, onPick }: SpineProps) {
   const w = thick(n), h = tall(b), { cls, style } = skin(b), a = author(b), ws = wordsOf(str(b['제목'])), dot = cls.startsWith('dot') ? 15 : 0
   const capH = cls.startsWith('band') && w >= 20 ? Math.round(Math.max(h * .26, a.length * 11 + 22)) : 0, top = (capH ? capH + 12 : 16) + dot
@@ -95,10 +96,20 @@ function Spine({ b, n, open, lean, onPick }: SpineProps) {
     {b['상태'] === '읽는중' && <i className="rib" />}
   </button>
 }
-const SpineM = memo(Spine, (p, q) => p.b === q.b && p.n === q.n && p.open === q.open && p.lean === q.lean && p.b['상태'] === q.b['상태'])
+/** 실제 책등 사진: 너비는 사진 비율 그대로 */
+const realW = (b: Rec, x: Real) => Math.max(10, Math.round(tall(b) * x.r))
+function RealSpine({ b, real, open, lean, onPick }: SpineProps & { real: Real }) {
+  const h = tall(b)
+  return <button type="button" className={`bs-bk real${open ? ' on' : ''}${lean ? ' lean' : ''}`} aria-expanded={open}
+    aria-label={[str(b['제목']), str(b['저자']), pages(b) ? pages(b) + '쪽' : '쪽수 없음'].filter(Boolean).join(', ')}
+    style={{ width: realW(b, real), height: h, marginLeft: lean ? Math.round(h * .07) : undefined }} onClick={() => onPick(b.ID)}>
+    <img src={real.src} alt="" />{b['상태'] === '읽는중' && <i className="rib" />}</button>
+}
+const One = (p: SpineProps) => p.real ? <RealSpine {...p} real={p.real} /> : <Spine {...p} />
+const SpineM = memo(One, (p, q) => p.b === q.b && p.real?.src === q.real?.src && p.on === q.on && p.n === q.n && p.open === q.open && p.lean === q.lean && p.b['상태'] === q.b['상태'])
 
 /* ===== 누른 책 카드 ===== */
-function Card({ b, onClose }: { b: Rec; onClose: () => void }) {
+function Card({ b, real, onClose }: { b: Rec; real?: Real; onClose: () => void }) {
   const p = b['상태'] === '읽는중' ? progressOf(b) : null, n = snipsOf(b.ID).length, done = str(b['완독일'])
   const state = b['상태'] === '완독' ? (done ? done.slice(0, 10).replaceAll('-', '.') + ' 완독' : '완독') : b['상태'] === '읽는중' ? '읽는 중' : b['상태'] === '읽을예정' ? '읽고 싶은 책' : str(b['상태'])
   return <div className="bs-open">
@@ -107,43 +118,47 @@ function Card({ b, onClose }: { b: Rec; onClose: () => void }) {
       <p>{[b['저자'], b['대분류']].filter(Boolean).join(' · ')}</p>
       <p>{[pages(b) ? pages(b).toLocaleString() + '쪽' : '쪽수를 아직 안 적었어요', state, platOf(b), b['별점'] ? '★'.repeat(Number(b['별점']) || 0) : '', n ? '필사 · 생각 ' + n : ''].filter(Boolean).join(' · ')}</p>
       {p && <div className="mini-bar"><i style={{ width: p.pct + '%' }} /></div>}
-      <button type="button" className="btn" onClick={() => go('book', b.ID)}>책 열기</button></div>
+      <button type="button" className="btn" onClick={() => go('book', b.ID)}>책 열기</button>
+      {real?.link && <a className="bs-yes" href={real.link} target="_blank" rel="noreferrer">예스24에서 보기</a>}</div>
     <button type="button" className="x" aria-label="닫기" onClick={onClose}>✕</button>
   </div>
 }
 
 /* ===== 책장 ===== */
 type Sort = 'new' | 'cat' | 'thick'
-type PartProps = { rows: Rec[]; pg: Pg; open: string; pick: (id: string) => void }
-function Rows({ rows, pg, open, pick, sort, width }: PartProps & { sort: Sort; width: number }) {
+type PartProps = { rows: Rec[]; pg: Pg; real: Map<string, Real>; open: string; pick: (id: string) => void }
+function Rows({ rows, pg, real, open, pick, sort, width }: PartProps & { sort: Sort; width: number }) {
   const out: ReactNode[] = [], W = width - 2, pad = W > 700 ? 40 : 24
+  const wide = (b: Rec) => { const x = real.get(b.ID); return x ? realW(b, x) : thick(pg(b)) }
   let i = 0, last: string | null = null
   while (i < rows.length) {
     const first = i, marks: ReactNode[] = []; let x = pad / 2, end = x
-    while (i < rows.length && (i === first || x + thick(pg(rows[i])) <= W - pad / 2)) {
+    while (i < rows.length && (i === first || x + wide(rows[i]) <= W - pad / 2)) {
       const b = rows[i], k: string | null = sort === 'cat' ? catOf(b) : sort === 'thick' ? null : monthOf(b)
       if (k && (k !== last || i === first) && (x >= end - 1 || i === first)) { marks.push(<span key={b.ID} style={{ left: x }}>{k}</span>); end = x + k.length * 9 + 20 }
-      last = k; x += thick(pg(b)) + 1; i++
+      last = k; x += wide(b) + 1; i++
     }
     const line = rows.slice(first, i), tail = line[line.length - 1]
     const lean = line.length > 2 && W - pad / 2 - x > 34 && tail.ID !== open   // 자리가 남는 줄은 마지막 책을 살짝 기대요
     out.push(<div key={first}>
-      <div className="bs-row">{line.map(b => <SpineM key={b.ID} b={b} n={pg(b)} open={b.ID === open} lean={lean && b === tail} onPick={pick} />)}</div>
+      <div className="bs-row">{line.map(b => <SpineM key={b.ID} b={b} n={pg(b)} on={realOn()} real={real.get(b.ID)} open={b.ID === open} lean={lean && b === tail} onPick={pick} />)}</div>
       <div className="bs-board" />
       {sort !== 'thick' && <div className="bs-marks">{marks}</div>}
-      {line.map(b => b.ID === open && <Card key={b.ID} b={b} onClose={() => pick(b.ID)} />)}
+      {line.map(b => b.ID === open && <Card key={b.ID} b={b} real={real.get(b.ID)} onClose={() => pick(b.ID)} />)}
     </div>)
   }
   return <div className="bs-case">{out}</div>
 }
-function Piles({ rows, pg, open, pick }: PartProps) {
+function Piles({ rows, pg, real, open, pick }: PartProps) {
   const M = new Map<string, Rec[]>(); rows.forEach(b => { const k = monthOf(b); M.set(k, [...(M.get(k) || []), b]) })
   const cur = rows.find(b => b.ID === open)
-  return <>{cur && <div className="bs-opened"><Card b={cur} onClose={() => pick(cur.ID)} /></div>}
+  return <>{cur && <div className="bs-opened"><Card b={cur} real={real.get(cur.ID)} onClose={() => pick(cur.ID)} /></div>}
     <div className="bs-case"><div className="bs-piles">{[...M].map(([k, a]) => <div className="bs-pl" key={k}>
-      {a.slice().sort((x, y) => pg(x) - pg(y)).map(b => { const { cls, style } = skin(b), h = hash(str(b['제목']))
+      {a.slice().sort((x, y) => pg(x) - pg(y)).map(b => { const { cls, style } = skin(b), h = hash(str(b['제목'])), x = real.get(b.ID)
+        if (x) return <button type="button" key={b.ID} className={`bs-fb real${b.ID === open ? ' on' : ''}`} aria-expanded={b.ID === open} aria-label={str(b['제목'])} onClick={() => pick(b.ID)}
+          style={{ aspectRatio: String(1 / x.r), width: 84 + h % 13 + '%', marginLeft: h % 4 + '%' }}><img src={x.src} alt="" style={{ width: x.r * 100 + '%', height: 100 / x.r + '%' }} /></button>
         return <button type="button" key={b.ID} className={`bs-fb ${cls}${b.ID === open ? ' on' : ''}`} aria-expanded={b.ID === open} onClick={() => pick(b.ID)}
-          style={{ ...style, height: Math.round(Math.max(18, 12 + Math.min(1200, pg(b)) * .056)), width: 80 + h % 17 + '%', marginLeft: h % 4 + '%' }}>
+          style={{ ...style, height: Math.round(Math.max(18, 12 + Math.min(1200, pg(b)) * (realOn() ? .032 : .056))), width: 80 + h % 17 + '%', marginLeft: h % 4 + '%' }}>
           <span>{b['제목']}</span><i>{pages(b) || '?'}</i></button> })}
       <div className="bs-board" /><div className="cap"><b>{k}</b>{a.length}권 · {a.reduce((n, b) => n + pages(b), 0).toLocaleString()}쪽</div>
     </div>)}</div></div></>
@@ -156,6 +171,7 @@ export function Shelf({ rows }: { rows: Rec[] }) {
     const el = box.current; if (!el) return
     const ro = new ResizeObserver(() => setWidth(el.clientWidth)); ro.observe(el); return () => ro.disconnect()
   }, [])
+  const real = useReal(rows)
   const known = rows.filter(pages), total = known.reduce((n, b) => n + pages(b), 0), avg = known.length ? Math.round(total / known.length) : 300
   const pg: Pg = b => pages(b) || avg
   const pick = (id: string) => setOpen(o => o === id ? '' : id)
@@ -168,7 +184,8 @@ export function Shelf({ rows }: { rows: Rec[] }) {
     <div className="bs-sum"><span><b>{rows.length}권</b> · {total.toLocaleString()}쪽{total > 2000 ? ` · 쌓으면 약 ${(total * .055 / 1000).toFixed(1)}m` : ''}</span>
       {list.length > 0 && <select aria-label="꽂는 순서" value={sort} onChange={e => { const v = e.target.value as Sort; LS.set('lib_sort', v); setSort(v); setOpen('') }}>
         <option value="new">읽은 순서</option><option value="cat">분야별</option><option value="thick">두꺼운 순서</option></select>}</div>
-    {width > 0 && list.length > 0 && <Rows rows={list} pg={pg} open={open} pick={pick} sort={sort} width={width} />}
-    {done.length > 0 && <>{list.length > 0 && <div className="bs-sub"><b>다 읽은 책</b> {done.length}권</div>}<Piles rows={done} pg={pg} open={open} pick={pick} /></>}
+    {width > 0 && list.length > 0 && <Rows rows={list} pg={pg} real={real} open={open} pick={pick} sort={sort} width={width} />}
+    {done.length > 0 && <>{list.length > 0 && <div className="bs-sub"><b>다 읽은 책</b> {done.length}권</div>}<Piles rows={done} pg={pg} real={real} open={open} pick={pick} /></>}
+    {realOn() && real.size > 0 && <p className="bs-src">도서 정보 제공: <a href="https://www.yes24.com" target="_blank" rel="noreferrer">예스24</a></p>}
   </div>
 }
