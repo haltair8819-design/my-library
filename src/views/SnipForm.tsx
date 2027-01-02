@@ -82,7 +82,7 @@ async function pasteClip() {
   } catch { $('f-txt')?.focus(); toast('내용 칸을 길게 눌러 붙여넣기 해 주세요') }
 }
 
-export type SnipPrefill = { text?: string; page?: string; type?: string; raw?: string; ai?: boolean; moveMemoId?: string }
+export type SnipPrefill = { text?: string; page?: string; title?: string; type?: string; raw?: string; ai?: boolean; moveMemoId?: string }
 // 글자 크기 (필사 · 노트 쓰기 화면 같이): 16 · 18 · 20
 export const ED_FS = [16, 18, 20]
 export const edFont = () => { const n = Number(LS.get('ed_fs')); return ED_FS.includes(n) ? n : 18 }
@@ -178,6 +178,7 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
     if (!st.current.on || !$('f-txt')) return
     const v = values(), base = st.current.base || ({} as Vals)
     const same = (['type', 'ttl', 'txt', 'memo', 'page', 'kw'] as const).every(k => String(v[k] || '') === String(base[k] || ''))
+    if (same && prefill) return   // 채워진 채로 그냥 닫으면 전에 쓰다 만 임시저장은 그대로 둬요
     if (same || (!v.txt.trim() && !v.ttl.trim())) { LS.del(SNIP_DRAFT_KEY); return }
     LS.set(SNIP_DRAFT_KEY, JSON.stringify(Object.assign({ key: st.current.key, at: Date.now() }, v)))
   }
@@ -233,6 +234,7 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
       else if (!hadText && (s || val('f-ttl').trim())) { saveDraft(); if (s) toast('내용이 비어 있어 저장하지 않았어요') }
     }
     if (prefill?.text != null) { const t = $('f-txt'); if (t) t.value = prefill.text }
+    if (prefill?.title) { const t = $('f-ttl'); if (t) t.value = prefill.title }
     if (prefill?.page) { const p = $('f-page'); if (p) p.value = prefill.page }
     st.current.base = values()
     if (s) st.current.last = JSON.stringify(buildData())   // 열자마자는 저장 안 함 (바뀐 게 있을 때만)
@@ -246,7 +248,7 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
     setTimeout(() => {
       grow($<HTMLTextAreaElement>('f-ttl')); grow($<HTMLTextAreaElement>('f-txt'), 220); grow($<HTMLTextAreaElement>('f-memo'), 60)
       if (!autoFocus) return
-      const el = s ? $('f-txt') : (prefill?.text ? $('f-txt') : $('f-ttl')); if (el) el.focus(inline ? { preventScroll: true } : undefined)
+      const el = s ? $('f-txt') : (prefill?.text || prefill?.title ? $('f-txt') : $('f-ttl')); if (el) el.focus(inline ? { preventScroll: true } : undefined)
     }, 50)
     if (prefill?.ai && navigator.onLine) { const btn = document.querySelector<HTMLButtonElement>('[data-ai-title]'); if (btn) aiTitle(btn, true, prefill.raw) }
     if (prefill?.text) setTimeout(() => commit(), 60)
@@ -318,7 +320,7 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
     <div className="ed-page" style={{ paddingBottom: inline ? 14 : 90 + kb }}>
       <div id="draft-note">{draftNote && <div className="draft-note"><span>✎ {draftNote.label}에 쓰던 내용을 불러왔어요</span><button type="button" onClick={() => { fill(draftNote.orig); LS.del(SNIP_DRAFT_KEY); setDraftNote(null); toast(s ? '저장된 내용으로 되돌렸어요' : '임시저장을 지웠어요') }}>{s ? '원래대로' : '지우기'}</button></div>}</div>
       <div className="ed-types" id="seg">{['인용', '생각', '메모'].map(t => <button type="button" key={t} className={type === t ? 'on' : ''} onClick={() => setType(t)}>{typeName(t)}</button>)}</div>
-      <textarea className="ed-title" id="f-ttl" rows={1} defaultValue={s ? s['제목'] : ''} placeholder={aiOn() ? '제목 (비워 두면 AI가 붙여요)' : '제목'}
+      <textarea className="ed-title" id="f-ttl" rows={1} defaultValue={s ? s['제목'] : (prefill?.title || '')} placeholder={aiOn() ? '제목 (비워 두면 AI가 붙여요)' : '제목'}
         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); $('f-txt')?.focus() } }} />
       <div className="ed-props">
         <button type="button" className="ed-pill" onClick={() => openProps()}>📖 {b['제목'] || '책'}</button>

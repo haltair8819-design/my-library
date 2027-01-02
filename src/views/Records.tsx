@@ -12,7 +12,7 @@ import { modal, closeModal, toast } from '../lib/ui'
 import { $, toggleDictate, startRecording, VQ, processVoiceQueue } from '../lib/voice'
 import { Spine, longPress, Faint } from '../components/common'
 import { openSnipInBook, finish } from './Book'
-import { openSnipForm } from './SnipForm'
+import { openSnipForm, type SnipPrefill } from './SnipForm'
 import { openBookForm } from './BookForms'
 
 S.recF = '전체'; S.recQ = ''; S.recLimit = 40; S.recSel = null; S.recDoneOpen = false
@@ -260,7 +260,7 @@ export function openQuickMenu() {
       {aiOn() && <button onClick={() => { closeModal(); startRecording('memo') }}><b>🎙 음성 메모</b><span>말하면 메모 · 할 일로 정리</span></button>}
       <button onClick={() => { closeModal(); newNote() }}><b>✍ 새 글</b><span>나만의 노트에 쓰기</span></button>
       {extrasOn() && <button onClick={() => openQuickSheet('할일')}><b>☑ 할 일</b><span>"금요일까지 반납"처럼 날짜도</span></button>}
-      <button onClick={quickSnip}><b>❝ 필사 쓰기</b><span>책을 고르고 문장 적기</span></button>
+      <button onClick={() => quickSnip()}><b>❝ 필사 쓰기</b><span>책을 고르고 문장 적기</span></button>
       <button onClick={() => { closeModal(); openBookForm(null) }}><b>📚 책 추가</b><span>새 책 등록</span></button>
     </div>
     <div className="actions"><button className="btn grow" onClick={closeModal}>닫기</button></div></>)
@@ -290,12 +290,25 @@ export function openQuickRead() {
   if (!S.books.some((b: Rec) => b['상태'] === '읽는중')) { toast('읽는 중인 책이 없어요'); return }
   modal(<QuickRead />)
 }
-export function quickSnip() { openBookPicker('어느 책의 필사인가요?', id => { go('book', id); openSnipForm(null) }) }
+// pre: 위젯 「필사할 쪽」에서 넘어온 쪽수 · 제목 (책을 고른 뒤에도 그대로 채워요)
+export function quickSnip(pre?: SnipPrefill) {
+  const peek = pre ? [pre.page && pgLabel(pre.page), pre.title].filter(Boolean).join(' · ') : ''
+  openBookPicker('어느 책의 필사인가요?', id => { go('book', id); openSnipForm(null, pre ? '인용' : undefined, pre) }, peek ? peek.slice(0, 140) : undefined)
+}
+// 주소의 쪽수 · 제목 → 입력 창에 채울 값. 쪽수는 "51, 52쪽" · "p.51" · "45%"처럼 와도 앱 모양으로 맞춰요
+function snipFromUrl(sp: URLSearchParams): SnipPrefill | undefined {
+  const one = (k: string, max: number) => (sp.get(k) || '').replace(/\s+/g, ' ').trim().slice(0, max)
+  const page = one('page', 60).replace(/^p\.?\s*/i, '').replace(/\s*(쪽|페이지|p\.?)$/i, ''), title = one('title', 200)
+  return page || title ? { page: /\d/.test(page) ? page : '', title } : undefined
+}
 // 앱 아이콘 길게 누르기 → 빠른 메모 · 할 일 · 필사
 export function takeQuick(): boolean {
   const sp = new URLSearchParams(location.search)
   const q = sp.get('quick'); if (!q) return false
-  history.replaceState(Object.assign({}, history.state, { view: S.view, id: S.bookId || '' }), '', location.pathname)
-  if (q === 'read') openQuickRead(); else if (q === 'memo') openQuickSheet(''); else if (q === 'todo') openQuickSheet('할일'); else if (q === 'snip') quickSnip(); else if (q === 'note') newNote(); else if (q === 'voice') startRecording('memo')
+  // /?quick=snip&book=책ID&page=51, 52&title=… : 그 책의 필사 입력 창을 바로 (책 화면은 route()가 이미 열어 둬요)
+  const bid = q === 'snip' ? sp.get('book') : null, here = !!bid && S.view === 'book' && S.bookId === bid && !!book(bid)
+  history.replaceState(Object.assign({}, history.state, { view: S.view, id: S.bookId || '' }), '', here ? '?book=' + encodeURIComponent(bid!) : location.pathname)
+  if (here) { openSnipForm(null, '인용', snipFromUrl(sp)); return true }
+  if (q === 'read') openQuickRead(); else if (q === 'memo') openQuickSheet(''); else if (q === 'todo') openQuickSheet('할일'); else if (q === 'snip') quickSnip(snipFromUrl(sp)); else if (q === 'note') newNote(); else if (q === 'voice') startRecording('memo')
   return true
 }
