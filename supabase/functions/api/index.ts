@@ -1,6 +1,6 @@
 // 나의 서재 — 서버 기능 (Supabase Edge Function)
 // 예전 Apps Script의 AI · 책 검색을 옮긴 것. 로그인한 사람의 기록만 읽어요 (행 보안 그대로).
-// 비밀값 (Supabase → Edge Functions → Secrets): GEMINI_API_KEY, KAKAO_REST_KEY, (선택) NL_CERT_KEY, GEMINI_MODEL, GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET(드라이브 백업)
+// 비밀값 (Supabase → Edge Functions → Secrets): GEMINI_API_KEY, KAKAO_REST_KEY, (선택) NL_CERT_KEY, YES24_API_KEY(실제 책등 사진), GEMINI_MODEL, GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET(드라이브 백업)
 // 폰 알림 키(VAPID)는 처음 쓸 때 서버가 스스로 만들어 private.kv에 보관해요. 예약 작업은 x-cron 암호(private.kv)로 확인
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import webpush from 'npm:web-push@3.6.7';
@@ -429,6 +429,29 @@ async function nlLookup(isbn: string) {
     return { page: page > 0 ? page : '', kdc, cover: d.TITLE_URL || '' };
   } catch { return null; }
 }
+/* 실제 책등 사진 (예스24): ISBN마다 [책등 주소, 상품 주소]. 저장하지 않고 그때그때 물어봐요.
+ * 사진이 없는 책도 대체 그림 주소가 와서, 진짜 책등인지는 화면에서 그림 모양(세로로 긴지)을 보고 가려요 */
+async function spineOne(key: string, isbn: string): Promise<[string, string] | null | undefined> {
+  try {
+    const res = await fetch('https://apis.yes24.com/v1/goods/itemDetail?searchType=ISBN13&query=' + isbn, { headers: { 'X-Api-Key': key }, signal: AbortSignal.timeout(8000) });
+    if (res.status === 401 || res.status === 403) throw new Error('예스24 키가 맞지 않아요');
+    if (res.status === 429 || res.status >= 500) return undefined;   // 잠시 뒤 다시
+    const it = (((await res.json()).data || {}).items || [])[0];
+    const https = (u: unknown) => /^https?:\/\/([a-z0-9-]+\.)*yes24\.com\//i.test(String(u || '')) ? String(u).replace(/^http:/, 'https:') : '';
+    return it && https(it.sideCover) ? [https(it.sideCover), https(it.link)] : null;
+  } catch (e) { if (/키가 맞지/.test(String(e))) throw e; return undefined; }
+}
+async function spines(isbns: unknown) {
+  const key = env('YES24_API_KEY'); if (!key) return { ready: false, out: {} };
+  const list = uniq((Array.isArray(isbns) ? isbns : []).map(x => String(x).replace(/\D/g, '')).filter(x => /^97[89]\d{10}$/.test(x))).slice(0, 100);
+  const out: Record<string, [string, string] | null> = {};
+  for (let i = 0; i < list.length; i += 8) {   // 1초에 10번까지만 물어볼 수 있어요
+    const t = Date.now(), part = list.slice(i, i + 8), got = await Promise.all(part.map(x => spineOne(key, x)));
+    part.forEach((x, j) => { const g = got[j]; if (g !== undefined) out[x] = g; });
+    if (i + 8 < list.length) await new Promise(ok => setTimeout(ok, Math.max(0, 1000 - (Date.now() - t))));
+  }
+  return { ready: true, out };
+}
 async function googlePages(isbn: string) {
   try {
     const res = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + encodeURIComponent(isbn));
@@ -622,6 +645,7 @@ const CRON_FNS: Record<string, (admin: any, ...a: any[]) => Promise<unknown>> = 
     try { fastRun = (await llm('출력은 JSON 하나만.', [{ role: 'user', content: '다음 문장에 2~8자 표제와 주제어 1~3개 JSON {"title":"","keywords":[]}\n[필사] 예술이란 삶의 자극제다.' }], 1024, true, true)).slice(0, 120) + ' (' + (Date.now() - t1) + 'ms, ' + lastOk + ')'; } catch (e) { fastRun = 'ERR ' + String((e as Error).message).slice(0, 150); }
     return { key: true, envModel: env('GEMINI_MODEL') || '', out: [...out, { model: 'llm(fast)', status: 0, ms: 0, msg: '', ans: fastRun }] };
   },
+  spines: async (_admin: any, isbns: string[]) => spines(isbns),   // 점검용
   // 반납 알림: eve = 내일 반납 (전날 저녁), am = 오늘 반납 (아침)
   cronDue: async (admin: any, when: string) => {
     const day = when === 'am' ? kstDay() : kstDay(1);
@@ -652,6 +676,7 @@ const FNS: Record<string, (ctx: Ctx, ...a: any[]) => Promise<unknown>> = {
   ping: async () => ({ ok: true }),
   askAssistant, suggestKeywords, autoKeywords, suggestTitle,   // scanPage(사진 필사)는 v2.15에서 뺐어요 (AI 사용량)
   noteAssist, transcribeAudio, bookSearch, bookDetail,
+  spines: (_ctx: Ctx, isbns: unknown) => spines(isbns),
   pushKey, pushTest, notify, backupNow, deleteAccount,
   // 구글 드라이브 자동 백업 (v3.5.4)
   driveStatus: (ctx: Ctx) => driveStatus(adminClient(), ctx.uid),
