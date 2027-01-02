@@ -95,7 +95,8 @@ export async function flush() {
           const temp = isTemp(d.ID); if (temp) d.ID = ''
           const saved = await Store.run(op.fn, d, ...(op.args || []))
           S[list] = S[list].filter((x: Rec) => x.ID !== op.data.ID && x.ID !== saved.ID)
-          S[list].push(saved)
+          // 저장하는 사이에 지웠으면 목록에 다시 넣지 않기
+          if (!S.outbox.slice(1).some((o: Rec) => DEL_OPS[o.fn] && (o.id === op.data.ID || o.id === saved.ID))) S[list].push(saved)
           if (temp) { remapId(op.data.ID, saved.ID); changedIds = true }
         } else if (DEL_OPS[op.fn]) {
           await Store.run(op.fn, op.id)

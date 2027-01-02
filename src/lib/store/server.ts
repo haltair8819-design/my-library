@@ -154,7 +154,7 @@ async function sbSaveMemo(m0: Rec) {
   if (!String(m['내용'] || '').trim()) throw new Error('내용을 입력해 주세요.')
   const cur = id0 ? await sbGet('memos', id0) : null
   const d = Object.assign({}, cur ? cur.data : {}, m)
-  d['종류'] = d['종류'] === '할일' ? '할일' : '메모'
+  d['종류'] = ['할일', '필사할쪽'].includes(d['종류']) ? d['종류'] : '메모'
   const done = d['완료'] === true || d['완료'] === 'TRUE' || d['완료'] === 'true'
   d['완료'] = done
   let id = id0

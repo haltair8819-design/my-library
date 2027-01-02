@@ -9,8 +9,8 @@ export function SyncBadge() {
   return <span id="sync" className={'sync ' + cls} onClick={openSync}>{t}</span>
 }
 const opName = (o: Rec) => o.fn === 'saveSnippet' ? '문장 저장: ' + String(o.local && (o.local['제목'] || o.local['내용']) || '').slice(0, 24)
-  : o.fn === 'saveMemo' && o.list === 'logs' ? (o.local && o.local['종류'] === '필사순서' ? '필사 순서: ' : '독서 기록: ') + ((book(o.local && o.local['책ID']) || {})['제목'] || '')
-  : o.fn === 'deleteMemo' && o.list === 'logs' ? '독서 기록 삭제'
+  : o.fn === 'saveMemo' && o.list === 'logs' ? (o.local && o.local['종류'] === '필사할쪽' ? '필사할 쪽: ' : o.local && o.local['종류'] === '필사순서' ? '필사 순서: ' : '독서 기록: ') + ((book(o.local && o.local['책ID']) || {})['제목'] || '')
+  : o.fn === 'deleteMemo' && o.list === 'logs' ? '기록 줄 삭제'
   : o.fn === 'saveMemo' ? (o.local && o.local['종류'] === '할일' ? '할 일: ' : '메모: ') + String(o.local && o.local['내용'] || '').slice(0, 24)
   : o.fn === 'saveNote' ? '글: ' + String(o.local && (o.local['제목'] || o.local['본문']) || '').slice(0, 24)
   : o.fn === 'deleteSnippet' ? '문장 삭제' : o.fn === 'deleteMemo' ? '메모 삭제' : o.fn === 'deleteNote' ? '글 삭제' : '책 정보: ' + ((book(o.id) || {})['제목'] || '')

@@ -1230,3 +1230,25 @@ html[data-theme="classic"][data-mode="dark"] .nx-glass .gb button{border-color:#
 .pc .nx-detail{grid-column:1/-1;padding-bottom:60px}
 .pc .nx-cards{columns:2;column-gap:14px}
 .pc .nx-cards .snip{break-inside:avoid}
+
+/* 필사할 쪽 (v3.12) */
+.pg-box{padding:12px 14px;margin-bottom:12px}
+.pg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:none;padding:2px 0;cursor:pointer;text-align:left}
+.pg-h b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-h em{font-style:normal;color:var(--accent);margin-left:6px}
+.pg-h span{font-size:12.5px;color:var(--sub);white-space:nowrap}
+.pg-in{margin:10px 0 4px;flex-wrap:nowrap}
+.pg-in .btn{white-space:nowrap}
+.pg-row{display:flex;align-items:center;border-top:1px solid var(--line)}
+.pg-h+.pg-row,.pg-in+.pg-row,.pg-pv+.pg-row,.pg-box>.pg-row:first-child{border-top:0}
+.pg-go{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:10px 0;text-align:left;font-size:14.5px}
+button.pg-go{cursor:pointer}
+.pg-go b,.pg-pv b{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:3px 9px;font-size:13.5px;white-space:nowrap}
+.pg-go span,.pg-pv span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-go .no,.pg-pv .no{color:var(--faint)}
+.pg-go i{font-style:normal;font-size:13px;color:var(--accent);white-space:nowrap}
+.pg-more{border:0;background:none;color:var(--sub);cursor:pointer;padding:10px 0 10px 12px;font-size:16px;min-width:32px}
+.pg-all{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--sub);font-size:13.5px;padding:10px 0 2px;cursor:pointer}
+.pg-pv{background:var(--accent-soft);color:var(--sub);border-radius:10px;padding:9px 12px;font-size:12.5px;margin:6px 0}
+.pg-pv div{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:14.5px;color:var(--ink)}
+.pg-pv b{background:var(--card)}

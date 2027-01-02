@@ -9,6 +9,7 @@ import { Store } from '../lib/store/server'
 import { modal, closeModal, toast, errMsg } from '../lib/ui'
 import { $, toggleDictate, startRecording, recSnipDone, stopDictate } from '../lib/voice'
 import { deleteMemo } from '../lib/memo'
+import { pageToFinish, removePage, pageObj } from '../lib/pages'
 import { isWide } from '../lib/wide'
 
 const SNIP_DRAFT_KEY = 'snip_draft_v1'
@@ -82,7 +83,7 @@ async function pasteClip() {
   } catch { $('f-txt')?.focus(); toast('내용 칸을 길게 눌러 붙여넣기 해 주세요') }
 }
 
-export type SnipPrefill = { text?: string; page?: string; title?: string; type?: string; raw?: string; ai?: boolean; moveMemoId?: string }
+export type SnipPrefill = { text?: string; page?: string; title?: string; pageId?: string; type?: string; raw?: string; ai?: boolean; moveMemoId?: string }
 // 글자 크기 (필사 · 노트 쓰기 화면 같이): 16 · 18 · 20
 export const ED_FS = [16, 18, 20]
 export const edFont = () => { const n = Number(LS.get('ed_fs')); return ED_FS.includes(n) ? n : 18 }
@@ -230,7 +231,12 @@ function SnipForm({ id0, forceType, prefill, inline, onDone, autoFocus = true }:
       clearTimeout(st.current.t); stopDictate()
       if (st.current.dead) return
       const hadText = !!val('f-txt').trim()
-      if (commit()) { if (!s && st.current.made) flashSnip(resolveId(st.current.id)) }
+      if (commit()) {
+        if (!s && st.current.made) flashSnip(resolveId(st.current.id))
+        // 필사할 쪽에서 열었으면: 필사를 마쳤으니 목록에서 빼기
+        const pg = !s && prefill?.page && prefill.text == null ? pageToFinish(String(st.current.bid), prefill.page, prefill.title || '', prefill.pageId) : undefined
+        if (pg) { removePage(pg.id); toast(`${pageObj(pg.page)} 필사했어요 · 목록에서 뺐어요`) }
+      }
       else if (!hadText && (s || val('f-ttl').trim())) { saveDraft(); if (s) toast('내용이 비어 있어 저장하지 않았어요') }
     }
     if (prefill?.text != null) { const t = $('f-txt'); if (t) t.value = prefill.text }

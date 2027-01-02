@@ -13,7 +13,8 @@ export function logText(date: string, page: number, base: number | null | undefi
 // 앱이 쓰는 기록 줄 (메모 화면엔 안 보임). 종류 칸이 바뀌어도 알아보도록 내용 모양으로도 확인해요
 export const isOrderRow = (m: Rec) => !!m && (m['종류'] === '필사순서' || /^순서[@:]/.test(String(m['내용'] || '')))
 export const isReadRow = (m: Rec) => !!m && (m['종류'] === '독서기록' || (!!m['책ID'] && /^\d{4}-\d{2}-\d{2}\s*·\s*p\.\d+/.test(String(m['내용'] || ''))))
-export const isLogRow = (m: Rec) => isOrderRow(m) || isReadRow(m)
+export const isPageRow = (m: Rec) => !!m && m['종류'] === '필사할쪽' && !!m['책ID']   // 필사할 쪽 (lib/pages.ts)
+export const isLogRow = (m: Rec) => isPageRow(m) || isOrderRow(m) || isReadRow(m)
 export const readLogs = () => (S.logs || []).filter(isReadRow)
 
 export function logsOf(bid: string): Log[] {

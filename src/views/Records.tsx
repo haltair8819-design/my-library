@@ -14,9 +14,11 @@ import { Spine, longPress, Faint } from '../components/common'
 import { openSnipInBook, finish } from './Book'
 import { openSnipForm, type SnipPrefill } from './SnipForm'
 import { openBookForm } from './BookForms'
+import { PagesAll } from './Pages'
+import { pagesCount, hasOldPages } from '../lib/pages'
 
 S.recF = '전체'; S.recQ = ''; S.recLimit = 40; S.recSel = null; S.recDoneOpen = false
-const REC_FILTERS = ['전체', '생각', '할 일', '초안', '완성', '발행']
+const REC_FILTERS = ['전체', '필사할 쪽', '생각', '할 일', '초안', '완성', '발행']
 const REC_TAG: Record<string, string> = { memo: '✍ 생각', todo: '☑ 할 일', '메모': '✍ 생각', '초안': '📝 초안', '완성': '✅ 완성', '발행': '📢 발행' }
 type Item = { k: string; type: 'note' | 'memo' | 'todo'; st: string; o: Rec; t: number; hay: string; done?: boolean }
 function recItems(): Item[] {
@@ -125,9 +127,10 @@ export function RecordsView() {
   useEffect(() => { processVoiceQueue() }, [])
   const seed = writingSeed()
   const todosLeft = S.memos.filter((m: Rec) => m['종류'] === '할일' && !isDone(m)).length
-  const list = recFiltered(), f = S.recF
+  const list = recFiltered(), f = S.recF, nPg = pagesCount(), pgOn = f === '필사할 쪽' || nPg > 0 || hasOldPages()
   let body: React.ReactNode, shown: string[] = []
-  if (f === '할 일') {
+  if (f === '필사할 쪽') body = <PagesAll q={S.recQ} />
+  else if (f === '할 일') {
     const todos = list.filter(x => !x.done).map(x => x.o), done = list.filter(x => x.done).map(x => x.o).sort((a, b) => String(b['완료일']).localeCompare(String(a['완료일'])))
     shown = [...todos, ...(S.recDoneOpen ? done.slice(0, 100) : [])].map(m => 'm:' + m.ID)
     body = <>{todos.length ? <div className="todo-list"><TodoGroups todos={todos} /></div> : <div className="empty">할 일이 없어요. ‘새 기록 → 할 일’로 넣어 보세요.</div>}
@@ -146,7 +149,7 @@ export function RecordsView() {
     <div className="view-head ai-head"><div><h1>기록</h1><p>{extrasOn() ? '생각과 글, 해야 할 일을 모아 두는 곳' : '생각과 글을 모아 두는 곳'}{todosLeft ? ` · 할 일 ${todosLeft}개 남음` : ''}</p></div>
       <button className="btn primary" style={{ whiteSpace: 'nowrap' }} onClick={openNewRecord}>✍ 새 기록</button></div>
     <input className="field" id="rec-q" type="search" placeholder="제목 · 내용 · #키워드 찾기" value={S.recQ} style={{ margin: '10px 0 8px' }} autoComplete="off" onChange={e => { S.recQ = e.target.value; S.recLimit = 40; emit() }} />
-    <div className="chips" id="rec-f">{REC_FILTERS.filter(x => x !== '할 일' || extrasOn()).map(x => <button key={x} className={'chip ' + (S.recF === x ? 'on' : '')} onClick={() => { S.recF = x; S.recLimit = 40; emit() }}>{x}</button>)}</div>
+    <div className="chips" id="rec-f">{REC_FILTERS.filter(x => x === '필사할 쪽' ? pgOn : x !== '할 일' || extrasOn()).map(x => <button key={x} className={'chip ' + (S.recF === x ? 'on' : '')} onClick={() => { S.recF = x; S.recLimit = 40; emit() }}>{x}{x === '필사할 쪽' && nPg > 0 ? ' ' + nPg : ''}</button>)}</div>
     <div id="voiceq">{VQ.n > 0 && <div className="notice">🎙 정리를 기다리는 녹음 {VQ.n}개 · 인터넷이 연결되면 메모로 정리돼요</div>}</div>
     {seed && <div className={'seed ' + (S.recQ.trim() || S.recSel || f !== '전체' ? 'hidden' : '')} id="seed-box"><div className="lb"><span>떠오르는 글감</span><button onClick={() => { S.seedRand = Math.random(); emit() }}>다른 글감 ↻</button></div>
       <div className="tx tap" onClick={() => openSnipInBook(seed.ID)}>{sText(seed).slice(0, 220)}{sText(seed).length > 220 ? '…' : ''}</div>

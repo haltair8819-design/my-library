@@ -1,7 +1,8 @@
 /* 더보기 · 설정 (목표 · 화면 · 알림 · 같이 쓰기 · 백업 · 내보내기 · 잠금 · 계정 · 업데이트) — 예전 more.js · extras.js */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { S, LS, emit, snipsOf, sText, sMemo, pgLabel, hasPage, splitKw, type Rec } from '../lib/core'
+import { S, LS, emit, book, snipsOf, sText, sMemo, pgLabel, hasPage, splitKw, type Rec } from '../lib/core'
 import { isDone } from '../lib/memo'
+import { allPages } from '../lib/pages'
 import { sb, sbUid, sbSession } from '../lib/supabase'
 import { sbq, sbFn, Store } from '../lib/store/server'
 import { saveCache, resetLocal, IDB, CACHE_KEY, OUTBOX_KEY } from '../lib/store/local'
@@ -224,8 +225,8 @@ function exportMarkdown() {
     files.push({ name: uniqName(`책/${safeName(b['제목'])}.md`), text: body })
   })
   S.notes.forEach((n: Rec) => files.push({ name: uniqName(`노트/${safeName(n['제목'])}.md`), text: `---\n상태: ${n['상태']}\n묶음: ${n['묶음'] || ''}\n키워드: ${n['키워드'] || ''}\n작성일: ${n['작성일'] || ''}\n수정일: ${n['수정일'] || ''}\n발행링크: ${n['발행링크'] || ''}\n---\n\n# ${n['제목'] || ''}\n\n${n['본문']}\n` }))
-  const todos = S.memos.filter((m: Rec) => m['종류'] === '할일'), memos = S.memos.filter((m: Rec) => m['종류'] !== '할일')
-  files.push({ name: '메모.md', text: `# 메모\n\n${memos.map((m: Rec) => `- (${m['작성일'] || ''}) ${String(m['내용']).replace(/\n/g, ' ')}`).join('\n')}\n\n# 할 일\n\n${todos.map((m: Rec) => `- [${isDone(m) ? 'x' : ' '}] ${m['내용']}${m['마감일'] ? ` (마감 ${String(m['마감일']).slice(0, 10)}${m['마감시간'] ? ' ' + m['마감시간'] : ''})` : ''}`).join('\n')}\n` })
+  const todos = S.memos.filter((m: Rec) => m['종류'] === '할일'), memos = S.memos.filter((m: Rec) => m['종류'] !== '할일'), pages = allPages()
+  files.push({ name: '메모.md', text: `# 메모\n\n${memos.map((m: Rec) => `- (${m['작성일'] || ''}) ${String(m['내용']).replace(/\n/g, ' ')}`).join('\n')}\n\n# 할 일\n\n${todos.map((m: Rec) => `- [${isDone(m) ? 'x' : ' '}] ${m['내용']}${m['마감일'] ? ` (마감 ${String(m['마감일']).slice(0, 10)}${m['마감시간'] ? ' ' + m['마감시간'] : ''})` : ''}`).join('\n')}\n${pages.length ? `\n# 필사할 쪽\n\n${pages.map(x => `- 『${(book(x.bid) || {})['제목'] || ''}』 ${x.m['내용']}`).join('\n')}\n` : ''}` })
   const blob = makeZip(files)
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `나의서재_백업_${S.today}.zip`
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 2000)

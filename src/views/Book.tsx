@@ -12,6 +12,7 @@ import { $ } from '../lib/voice'
 import { Spine, Highlight, longPress } from '../components/common'
 import { TgAlso, BookComments, MyReactLine } from '../components/TogetherParts'
 import { openSnipForm } from './SnipForm'
+import { PagesPanel } from './Pages'
 import { openBookForm, openRating, openLogEdit, openLogAdd, wdOf } from './BookForms'
 import { notesLinkingHere, openNote, plainText } from '../lib/notes'
 
@@ -270,6 +271,7 @@ export function BookView({ extra }: { extra?: React.ReactNode } = {}) {
       <div className="sec-head tight"><h2>필사</h2>
         <div style={{ display: 'flex', gap: 6 }}>{!reo && extra}{doneBtn}{!reo && <button className="btn" onClick={() => openSnipForm(null, '인용')}>+ 문장</button>}</div></div>
       {reoNote}
+      {!reo && <PagesPanel key={b.ID} b={b} />}
       {lifeN > 0 && !reo && <div className="chips snip-view" id="snip-view">
         <button className={'chip ' + (!sv ? 'on' : '')} onClick={() => { LS.set('snip_view', ''); setHint(x => x + 1) }}>기본 순서</button>
         <button className={'chip ' + (sv === 'life' ? 'on' : '')} onClick={() => { LS.set('snip_view', 'life'); setHint(x => x + 1) }}>★ 인생 문장 먼저</button>
